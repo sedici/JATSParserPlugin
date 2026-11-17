@@ -255,13 +255,13 @@ class PublicationJATSUploadForm extends FormComponent {
 			}
 
 			// Wrap in multilingual container matching OJS pkpFormGroup layout
-			$fullHtml = '<div class="jats-citation-multilingual-wrapper pkpFormGroup__localeGroup -pkpClearfix">';
+			$fullHtml = '<div class="jats-citation-multilingual-wrapper pkpFormGroup__localeGroup">';
 			foreach ($locales as $locItem) {
 				$locKey = $locItem['key'];
 				$isPrimary = ($locKey === $primaryLocale);
 				$cardContent = $localeCardsHtml[$locKey] ?? '';
-				$visibilityClass = $isPrimary ? 'jats-citation-locale--primary pkpFormGroup__locale--isVisible' : 'jats-citation-locale--secondary';
-				$fullHtml .= '<div class="pkpFormGroup__locale jats-citation-locale ' . $visibilityClass . '" data-locale="' . htmlspecialchars($locKey) . '" data-is-primary="' . ($isPrimary ? '1' : '0') . '">'
+				$visibilityClass = $isPrimary ? 'jats-citation-locale--primary' : 'jats-citation-locale--secondary';
+				$fullHtml .= '<div class="jats-citation-locale ' . $visibilityClass . '" data-locale="' . htmlspecialchars($locKey) . '" data-is-primary="' . ($isPrimary ? '1' : '0') . '">'
 					. $cardContent
 					. '</div>';
 			}

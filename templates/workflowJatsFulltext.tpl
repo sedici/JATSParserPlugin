@@ -1,4 +1,4 @@
-<link rel="stylesheet" type="text/css" href="{$jatsParserPluginUrl|default:'/plugins/generic/jatsParser'}/app/citationTable.css?v=12" />
+<link rel="stylesheet" type="text/css" href="{$jatsParserPluginUrl|default:'/plugins/generic/jatsParser'}/app/citationTable.css?v=13" />
 <script src="{$jatsParserPluginUrl|default:'/plugins/generic/jatsParser'}/app/citationTable.js?v=8"></script>
 
 <tab id="jatsUpload" label="{translate key="plugins.generic.jatsParser.publication.jats.fulltext"}">
