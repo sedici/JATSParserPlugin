@@ -423,7 +423,7 @@ class JatsParserPlugin extends GenericPlugin
 			'online_issn' => $journal->getData('onlineIssn'),
 			'journal_title' => $journal->getLocalizedData('name'),
 			'journal_issue' => $publication->getData('issueId'),
-			'locale_key' => FacadesLocale::getLocale(),
+			'locale_key' => $localeKey,
 			'article_locale_key' => $publication->getData('locale'),
 			'journal_thumbnail' => $journal->getLocalizedData('journalThumbnail'),
 			'full_title' => $publication->getLocalizedFullTitle($localeKey),
