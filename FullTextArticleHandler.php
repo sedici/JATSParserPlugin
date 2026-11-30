@@ -37,17 +37,22 @@ class FullTextArticleHandler extends ArticleHandler {
 			exit;
 		}
 
-		$fullTextFileIds = $this->publication->getData('jatsParser::fullTextFileId');
-		if (empty($fullTextFileIds)) $dispatcher->handle404();
+		// The full text comes from the JATS of the publication (resolved by publication, so it also works
+		// after versioning); old data without JATS still uses the production XML of jatsParser::fullTextFileId
+		require_once __DIR__ . '/classes/PublicationJatsSource.php';
+		$jatsSource = new PublicationJatsSource($this->publication, $this->article);
+		$sourceFileIds = array_map(fn ($file) => (int) $file->getId(), $jatsSource->getSourceFiles());
+		if (empty($sourceFileIds)) $dispatcher->handle404();
 
 		// Find if the file is an image dependent from the XML file, from which full-text was generated.
 		$dependentFilesIterator = Repo::submissionFile()
 			->getCollector()
 			->filterBySubmissionIds([$this->article->getId()])
+			->filterByFileStages([SubmissionFile::SUBMISSION_FILE_DEPENDENT])
 			->getMany()
-			->filter(function($file) use ($fullTextFileIds) {
-				return $file->getData('assocType') === PKPApplication::ASSOC_TYPE_SUBMISSION_FILE &&
-					in_array($file->getData('assocId'), array_values($fullTextFileIds));
+			->filter(function($file) use ($sourceFileIds) {
+				return (int) $file->getData('assocType') === PKPApplication::ASSOC_TYPE_SUBMISSION_FILE &&
+					in_array((int) $file->getData('assocId'), $sourceFileIds, true);
 			});
 
 		if (!count($dependentFilesIterator)) $dispatcher->handle404();
