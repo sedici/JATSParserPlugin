@@ -16,8 +16,9 @@ namespace APP\plugins\generic\jatsParser;
  * library, which only knows about /article/body and /article/back.
  *
  * - Main language: the document without any <sub-article>.
- * - Translation: <article xml:lang="xx"> with the main <front>, the <body> of the sub-article and a <back>
- *   with the main <ref-list> (shared references) plus the sub-article's own back (fn-group, ack, extra refs...).
+ * - Translation: <article xml:lang="xx"> with the main <front> (its title-group, abstract, kwd-group and
+ *   article-categories replaced by the ones of the sub-article front-stub), the <body> of the sub-article and a
+ *   <back> with the main <ref-list> (shared references) plus the sub-article's own back (fn-group, ack, extra refs...).
  */
 class JatsLanguageExtractor
 {
@@ -156,6 +157,9 @@ class JatsLanguageExtractor
 		$subBack = $copyXpath->query('./back', $subArticle)->item(0);
 		$subFloats = $copyXpath->query('./floats-group', $subArticle)->item(0);
 
+		// <front>: the translated metadata of the language lives in the sub-article front-stub
+		$this->mergeFrontStub($copyXpath, $subArticle, $lang);
+
 		// <body>: the sub-article body replaces the main one
 		$newBody = $subBody ?: $copy->createElement('body');
 		if ($mainBody) {
@@ -235,6 +239,60 @@ class JatsLanguageExtractor
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Put the metadata of the translation (front-stub of the sub-article: article-categories, title-group,
+	 * abstract, kwd-group) in /article/front/article-meta, replacing the ones of the main language, and drop
+	 * the trans-title-group / trans-abstract of that language if the main front still has them.
+	 * JATSParser currently takes these metadata from OJS, but the extracted XML stays coherent.
+	 */
+	private function mergeFrontStub(\DOMXPath $xpath, \DOMElement $subArticle, string $lang): void
+	{
+		$articleMeta = $xpath->query('/article/front/article-meta')->item(0);
+		$frontStub = $xpath->query('./front-stub', $subArticle)->item(0);
+		if (!$articleMeta || !$frontStub) {
+			return;
+		}
+
+		$mainLang = $this->getMainLang();
+		$langOf = fn (\DOMElement $e) => self::langFromLocale($e->getAttributeNS(self::XML_NS, 'lang'));
+
+		foreach (['article-categories', 'title-group', 'abstract', 'kwd-group'] as $name) {
+			$replacements = iterator_to_array($xpath->query('./' . $name, $frontStub));
+			if (empty($replacements)) {
+				continue;
+			}
+			$current = [];
+			foreach ($xpath->query('./' . $name, $articleMeta) as $node) {
+				/** @var \DOMElement $node */
+				$nodeLang = $langOf($node);
+				// kwd-group / abstract of other languages without sub-article stay in the main front
+				if (in_array($name, ['abstract', 'kwd-group']) && $nodeLang !== '' && $nodeLang !== $mainLang && $nodeLang !== $lang) {
+					continue;
+				}
+				$current[] = $node;
+			}
+			$anchor = !empty($current) ? $current[0] : null;
+			foreach ($replacements as $replacement) {
+				$copy = $replacement->cloneNode(true);
+				if ($anchor) {
+					$articleMeta->insertBefore($copy, $anchor);
+				} else {
+					$articleMeta->appendChild($copy);
+				}
+			}
+			foreach ($current as $node) {
+				$articleMeta->removeChild($node);
+			}
+		}
+
+		foreach (iterator_to_array($xpath->query('./title-group/trans-title-group | ./trans-abstract', $articleMeta)) as $node) {
+			/** @var \DOMElement $node */
+			if ($langOf($node) === $lang) {
+				$node->parentNode->removeChild($node);
+			}
+		}
 	}
 
 	/**
