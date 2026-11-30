@@ -42,3 +42,25 @@ composer install
 - Interfaz visual en OJS para cargar citas según el estilo de citación y contexto del artículo: la Tabla de Citas.
 - Estructura modular con ***Strategy Pattern*** para facilitar nuevos formatos de salida sin modificar la lógica central (actualmente solo se genera HTML y PDF).
 - Mejora en el mapeo de metadatos para la generación de referencias bibliográficas mediante la librería CiteProc.
+
+## 📄 Origen del XML: el JATS de la publicación (OJS 3.5)
+
+Desde OJS 3.5 el plugin ya no pide elegir un XML de la etapa de Producción por idioma. Siempre lee el **JATS de la publicación** (pestaña JATS de OJS), que generan docxConverter/Texture y completa el enriquecedor:
+
+- **Idioma principal** de la publicación → el artículo principal (`/article/front`, `/article/body`, `/article/back`).
+- **Otros idiomas** → el `<sub-article article-type="translation" xml:lang="xx">` correspondiente.
+- Si un idioma no tiene ninguno de los dos, figura como **no disponible** en la pestaña JATSParser.
+
+Antes de pasarlo a la librería `JATSParser/`, el plugin arma un XML temporal por idioma:
+
+- principal: el documento sin los `sub-article`;
+- traducción: `<article xml:lang="xx">` con el `front` del principal (con título, resumen, palabras clave y categorías tomados del `front-stub` del sub-article), el `body` del sub-article y un `back` con la `ref-list` del principal (lista de referencias compartida) más el `back` propio del sub-article.
+
+Otros detalles:
+
+- El JATS se busca por publicación en cada uso (HTML, PDF, EPUB, imágenes), no por un id guardado, así que sigue funcionando al crear una versión nueva.
+- Las imágenes son los archivos dependientes del JATS de la publicación.
+- La tabla de citas se guarda en `jatsParser::citationTableData[locale]` como `{xrefId: texto}`. Los datos en el formato viejo (por ruta de archivo) se siguen leyendo y se reescriben en el formato nuevo al guardar.
+- Si el JATS cambia después de generar el HTML, la pestaña avisa que el HTML quedó desactualizado; no se regenera solo.
+- Al borrar el JATS se borran el HTML y la tabla de citas de esa publicación.
+- Compatibilidad: si una publicación no tiene JATS pero tiene el ajuste viejo `jatsParser::fullTextFileId`, se usa ese XML de Producción solo para lectura.
