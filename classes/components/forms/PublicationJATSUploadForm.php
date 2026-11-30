@@ -4,10 +4,11 @@ namespace APP\plugins\generic\jatsParser;
 
 require_once __DIR__ . "/TableHTML.php";
 require_once __DIR__ . '/../../daos/CustomPublicationSettingsDAO.php';
+require_once __DIR__ . '/../../PublicationJatsSource.php';
+require_once __DIR__ . '/../../CitationTableData.php';
 require_once __DIR__ . '/CitationStyles/Core/CslCategoryDetector.php';
 
 use PKP\components\forms\CitationStyles\Core\CslCategoryDetector;
-use PKP\file\PrivateFileManager;
 use JATSParser\PDF\PDFConfig\Configuration;
 use PKP\components\forms\TableHTML;
 use PKP\components\forms\FieldHTML;
@@ -35,107 +36,64 @@ class PublicationJATSUploadForm extends FormComponent {
 	 * Constructor
 	 *
 	 * @param $action string URL to submit the form to
-	 * @param $locales array Supported locales
+	 * @param $locales array Supported locales [['key' => ..., 'label' => ...]]
 	 * @param $publication \Publication publication to change settings for
-	 * @param $submissionFiles array of SubmissionFile with xml type
-	 * @param $msg string field description
+	 * @param $jatsSource PublicationJatsSource resolver of the publication JATS (main article / translations)
 	 */
-	public function __construct($action, $locales, $publication, $submissionFiles, $msg) {
-		/**
-		 * @var $submissionFile SubmissionFile
-		 */
+	public function __construct($action, $locales, $publication, PublicationJatsSource $jatsSource) {
 		$this->action = $action;
 		$this->successMessage = __('plugins.generic.jatsParser.publication.jats.fulltext.success');
 		$this->locales = $locales;
 
-		$options = [];
-		$generateHtmlOptions = [];
+		$localeKeys = array_map(fn ($locale) => $locale['key'], $locales);
+		$availability = $jatsSource->getAvailability($localeKeys);
+		$availableLocales = array_keys(array_filter($availability, fn ($item) => !empty($item['kind'])));
+
 		$pdfOptions = [];
 		$epubOptions = [];
-		$submissionFilesById = []; // Array to store submission files by ID for easy lookup later
-		
-		foreach ($locales as $value) {
-			$locale = $value['key'];
-			$lang = [];
-			if (empty($submissionFiles)) break;
-			foreach ($submissionFiles as $submissionFile) {
-				$subName = $submissionFile->getData('name', $locale);
-				if (empty($subName)) {
-					$subName = $submissionFile->getLocalizedData('name');
-				}
-				$lang[] = array(
-					'value' => $submissionFile->getId(),
-					'label' => $subName
-				);
-
-				// Store submission file by ID for later lookup
-				$submissionFilesById[$submissionFile->getId()] = $submissionFile;
-			}
-
-			$lang[] = array(
-				'value' => null,
-				'label' => __('common.default')
-			);
-
-			$options[$locale] = $lang;
-
-			$generateHtmlOptions[$locale][] = array(
-				'value' => true,
-				'label' => __('plugins.generic.jatsParser.publication.jats.html.checkboxLabel')
-			);
-
-			$pdfOptions[$locale][] = array(
+		foreach ($localeKeys as $locale) {
+			// Only the languages present in the JATS can be generated
+			$isAvailable = in_array($locale, $availableLocales, true);
+			$pdfOptions[$locale] = $isAvailable ? [[
 				'value' => true,
 				'label' => __('plugins.generic.jatsParser.publication.jats.pdf.checkboxLabel')
-			);
-
-			$epubOptions[$locale][] = array(
+			]] : [];
+			$epubOptions[$locale] = $isAvailable ? [[
 				'value' => true,
 				'label' => __('plugins.generic.jatsParser.publication.jats.epub.checkboxLabel')
-			);
+			]] : [];
 		}
-
-		// Update the values so the proper option is selected on the form initiation if full-text isn't selected for the specific locale
-		$values = $publication->getData('jatsParser::fullTextFileId');
-		$emptyValues = array_fill_keys(array_keys($options), null);
-		empty($values) ? $values = $emptyValues : $values = array_merge($emptyValues, $values);
 
 		$plugin = PluginRegistry::getPlugin('generic', 'jatsparserplugin'); /* @var $plugin JATSParserPlugin */
 		$context = Application::get()->getRequest()->getContext();
 		$convertToPdf = $plugin->getSetting($context->getId(), 'convertToPdf');
 		$citationStyle = $plugin->getSetting($context->getId(), 'citationStyle') ?: 'apa';
 
-		if (!empty($options)) {
+		// SECTION 1: Source XML = JATS of the publication, status of each language
+		$this->addField(new FieldHTML('jatsSourceStatus', [
+			'description' => $this->getSourceStatusHtml($locales, $availability, $jatsSource),
+		]));
+
+		if (!empty($availableLocales)) {
 			// Preload existing citation table data for all locales and register as hidden field
 			$customPublicationSettingsDao = new CustomPublicationSettingsDAO();
 			$citationTableValues = [];
-			foreach ($locales as $value) {
-				$loc = $value['key'];
+			foreach ($localeKeys as $loc) {
 				$existing = $customPublicationSettingsDao->getSetting($publication->getId(), 'jatsParser::citationTableData', $loc);
 				if (!empty($existing)) {
-					$citationTableValues[$loc] = is_array($existing) ? json_encode($existing) : $existing;
+					$citationTableValues[$loc] = CitationTableData::toJson($existing);
 				}
 			}
 			$this->addHiddenField('jatsParser::citationTableData', (object)$citationTableValues);
 
-			// SECTION 1: Source XML selection
-			$this->addField(new FieldOptions('jatsParser::fullTextFileId', [
-				'label' => __('plugins.generic.jatsParser.publication.jats.group.sourceXml'),
-				'description' => $msg,
-				'isMultilingual' => true,
-				'type' => 'radio',
-				'options' => $options,
-				'value' => $values,
-			]));
-		
-			// SECTION 2: Citations Table
-			$locale_key = $context->getPrimaryLocale();
-			$selectedFileId = isset($values[$locale_key]) ? $values[$locale_key] : null;
-			if (empty($selectedFileId)) {
-				// Check if any other locale has a selected XML file
-				foreach ($values as $loc => $fId) {
-					if (!empty($fId)) {
-						$selectedFileId = $fId;
+			// SECTION 2: Citations Table (main article, primary language of the publication)
+			$locale_key = $jatsSource->getPrimaryLocale();
+			$selectedSource = $locale_key !== '' ? $jatsSource->resolve($locale_key) : null;
+			if (!$selectedSource) {
+				// No main article (e.g. legacy data only for another language): use the first available locale
+				foreach ($availableLocales as $loc) {
+					$selectedSource = $jatsSource->resolve($loc);
+					if ($selectedSource) {
 						$locale_key = $loc;
 						break;
 					}
@@ -145,8 +103,8 @@ class PublicationJATSUploadForm extends FormComponent {
 			$stage2Title = __('plugins.generic.jatsParser.publication.jats.group.citations');
 			$stage2Description = __('plugins.generic.jatsParser.publication.jats.citations.cardDescription');
 
-			if (empty($selectedFileId)) {
-				// No XML selected/saved yet
+			if (!$selectedSource) {
+				// The main article is not available
 				$cardHtml = '
 				<div class="jats-citation-stage-card">
 					<div class="jats-citation-stage-title">
@@ -158,7 +116,7 @@ class PublicationJATSUploadForm extends FormComponent {
 					<div class="pkp_notification" style="margin: 0; font-weight: normal; text-transform: none;">
 						<div class="notifyInfo">
 							<span class="title">' . __('common.notice') . '</span>
-							<span class="description">' . __('plugins.generic.jatsParser.publication.jats.citations.noXmlSelected') . '</span>
+							<span class="description">' . __('plugins.generic.jatsParser.publication.jats.citations.noMainArticle') . '</span>
 						</div>
 					</div>
 				</div>';
@@ -170,24 +128,15 @@ class PublicationJATSUploadForm extends FormComponent {
 				// Show citation table for all styles that have more than one citation form.
 				// Numeric styles (IEEE, Vancouver, etc.) are excluded because they only produce one form (e.g. [1]).
 				if ($citationStyle && CslCategoryDetector::hasMultipleCitationForms($citationStyle)) {
-					$fileMgr = new PrivateFileManager();
-					$selectedFile = isset($submissionFilesById[$selectedFileId]) ? $submissionFilesById[$selectedFileId] : null;
-					$relativeFilePath = $selectedFile ? $selectedFile->getData('path') : null;
+					$absolutePath = $selectedSource['path'];
 
-					if ($relativeFilePath) {
-						$selectedFileName = $selectedFile ? ($selectedFile->getData('name', $locale_key) ?: $selectedFile->getLocalizedData('name')) : null;
-						if (empty($selectedFileName) && $selectedFile) {
-							$selectedFileName = $selectedFile->getData('originalFileName');
-						}
-						if (empty($selectedFileName)) {
-							$selectedFileName = __('common.none');
-						}
+					if ($absolutePath) {
+						$selectedFileName = $this->getSourceLabel($selectedSource, $locale_key, $locales);
 
-						$absolutePath = $fileMgr->getBasePath() . DIRECTORY_SEPARATOR . $relativeFilePath;
 						$customPublicationSettingsDao = new CustomPublicationSettingsDAO();
 						$customCitationData = $customPublicationSettingsDao->getSetting($publication->getId(), 'jatsParser::citationTableData', $locale_key);
 
-						$tableHTML = new TableHTML($citationStyle, $absolutePath, $customCitationData, $publication, $locale_key, $selectedFileName, $selectedFileId);
+						$tableHTML = new TableHTML($citationStyle, $absolutePath, $customCitationData, $publication, $locale_key, $selectedFileName);
 						$tableContent = $tableHTML->getHtml();
 
 						$hasCitationsInXml = $tableHTML->hasCitations();
@@ -223,10 +172,6 @@ class PublicationJATSUploadForm extends FormComponent {
 										. __('plugins.generic.jatsParser.publication.jats.citations.styleLabel') . ': ' . strtoupper(htmlspecialchars($citationStyle)) .
 									'</span>
 								</div>
-							</div>
-							<div id="citationUnsavedXmlAlert" style="display: none; margin-top: 10px; font-size: 0.85rem; color: #9c4221; background: #fffaf0; border: 1px solid #fbd38d; border-radius: 4px; padding: 8px 12px; align-items: center; gap: 8px;">
-								<span class="fa fa-info-circle" style="font-size: 1rem;"></span>
-								<span id="citationUnsavedXmlAlertText"></span>
 							</div>';
 						}
 
@@ -280,7 +225,34 @@ class PublicationJATSUploadForm extends FormComponent {
 					$htmlContent = $existingFullText;
 				}
 
+				$isAvailable = in_array($localeKey, $availableLocales, true);
+				if (!$isAvailable && empty($htmlContent)) {
+					// Language not present in the JATS and nothing to delete
+					$generateHtmlOptions[$localeKey] = [];
+					continue;
+				}
+
 				$labelHtml = '<span style="display: inline-block; vertical-align: middle;">' . __('plugins.generic.jatsParser.publication.jats.html.checkboxLabel') . '</span>';
+
+				if (!empty($htmlContent) && !$isAvailable) {
+					// HTML generated earlier from a language that is no longer in the JATS
+					$labelHtml .= '
+					<div class="pkp_notification" style="margin-top: 12px; margin-bottom: 8px; font-weight: normal; text-transform: none; display: block;">
+						<div class="notifyWarning">
+							<span class="title">' . __('plugins.generic.jatsParser.publication.jats.html.outdatedTitle') . ' (' . htmlspecialchars($localeName) . ')</span>
+							<span class="description">' . __('plugins.generic.jatsParser.publication.jats.html.languageNotInJats') . '</span>
+						</div>
+					</div>';
+				} elseif (!empty($htmlContent) && $jatsSource->isHtmlOutdated($localeKey)) {
+					// The JATS changed after the HTML was generated: it is not regenerated automatically
+					$labelHtml .= '
+					<div class="pkp_notification" style="margin-top: 12px; margin-bottom: 8px; font-weight: normal; text-transform: none; display: block;">
+						<div class="notifyWarning">
+							<span class="title">' . __('plugins.generic.jatsParser.publication.jats.html.outdatedTitle') . ' (' . htmlspecialchars($localeName) . ')</span>
+							<span class="description">' . __('plugins.generic.jatsParser.publication.jats.html.outdated') . '</span>
+						</div>
+					</div>';
+				}
 
 				if (!empty($htmlContent)) {
 					$labelHtml .= '
@@ -305,7 +277,7 @@ class PublicationJATSUploadForm extends FormComponent {
 				];
 			}
 
-			$generateHtmlValues = array_fill_keys(array_keys($options), []);
+			$generateHtmlValues = array_fill_keys($localeKeys, []);
 			$this->addField(new FieldOptions('jatsParser::generateHtml', [
 				'label' => __('plugins.generic.jatsParser.publication.jats.group.htmlOutput'),
 				'description' => __('plugins.generic.jatsParser.publication.jats.html.description'),
@@ -317,7 +289,7 @@ class PublicationJATSUploadForm extends FormComponent {
 
 			// SECTION 4: PDF Galley
 			if ($convertToPdf) {
-				$pdfGalleyValues = array_fill_keys(array_keys($options), []);
+				$pdfGalleyValues = array_fill_keys($localeKeys, []);
 				$this->addField(new FieldOptions('jatsParser::pdfGalley', [
 					'label' => __('plugins.generic.jatsParser.publication.jats.group.pdfOutput'),
 					'description' => __('plugins.generic.jatsParser.publication.jats.pdf.description'),
@@ -329,7 +301,7 @@ class PublicationJATSUploadForm extends FormComponent {
 			}
 
 			// SECTION 5: EPUB Galley
-			$epubGalleyValues = array_fill_keys(array_keys($options), []);
+			$epubGalleyValues = array_fill_keys($localeKeys, []);
 			$this->addField(new FieldOptions('jatsParser::epubGalley', [
 				'label' => __('plugins.generic.jatsParser.publication.jats.group.epubOutput'),
 				'description' => __('plugins.generic.jatsParser.publication.jats.epub.description'),
@@ -338,12 +310,89 @@ class PublicationJATSUploadForm extends FormComponent {
 				'options' => $epubOptions,
 				'value' => $epubGalleyValues,
 			]));
-			
-		} else {
-			$this->addField(new FieldHTML("addProductionReadyFiles", array(
-				'description' => $msg,
-			)));
 		}
+	}
+
+	/**
+	 * Card with the source of each language: main article, translation sub-article or not available.
+	 */
+	private function getSourceStatusHtml(array $locales, array $availability, PublicationJatsSource $jatsSource): string
+	{
+		$title = __('plugins.generic.jatsParser.publication.jats.group.sourceXml');
+		$html = '<div class="jats-citation-stage-card">'
+			. '<div class="jats-citation-stage-title">' . $title . '</div>'
+			. '<div class="jats-citation-stage-description">' . __('plugins.generic.jatsParser.publication.jats.group.sourceXml.description') . '</div>';
+
+		$error = $jatsSource->getLoadingError();
+		if ($error) {
+			$html .= $this->notification('notifyError', __('common.error'), __('plugins.generic.jatsParser.publication.jats.source.loadingError', ['error' => htmlspecialchars($error)]));
+		}
+
+		$hasAny = !empty(array_filter($availability, fn ($item) => !empty($item['kind'])));
+		if (!$jatsSource->hasJats() && !$hasAny) {
+			$html .= $this->notification('notifyInfo', __('common.notice'), __('plugins.generic.jatsParser.publication.jats.source.noJats'));
+			return $html . '</div>';
+		}
+		if (!$jatsSource->hasJats()) {
+			$html .= $this->notification('notifyWarning', __('common.notice'), __('plugins.generic.jatsParser.publication.jats.source.legacyNotice'));
+		}
+
+		$html .= '<ul class="jats-source-status" style="list-style: none; margin: 8px 0 0 0; padding: 0;">';
+		foreach ($locales as $locale) {
+			$item = $availability[$locale['key']] ?? ['kind' => null, 'lang' => '', 'subArticleId' => null];
+			switch ($item['kind']) {
+				case PublicationJatsSource::KIND_MAIN:
+					$status = __('plugins.generic.jatsParser.publication.jats.source.main');
+					$color = '#006798';
+					break;
+				case PublicationJatsSource::KIND_TRANSLATION:
+					$status = __('plugins.generic.jatsParser.publication.jats.source.translation', ['lang' => htmlspecialchars($item['lang'])]);
+					$color = '#006798';
+					break;
+				case PublicationJatsSource::KIND_LEGACY:
+					$status = __('plugins.generic.jatsParser.publication.jats.source.legacy');
+					$color = '#9c4221';
+					break;
+				default:
+					$status = __('plugins.generic.jatsParser.publication.jats.source.notAvailable');
+					$color = '#667085';
+			}
+			$html .= '<li style="padding: 4px 0;"><strong>' . htmlspecialchars($locale['label']) . '</strong>: '
+				. '<span style="color: ' . $color . '; font-weight: 600;">' . $status . '</span></li>';
+		}
+		$html .= '</ul>';
+		$html .= '<p style="margin: 8px 0 0 0; font-size: 0.85rem; color: #444;">' . __('plugins.generic.jatsParser.publication.jats.source.noAutoRegenerate') . '</p>';
+
+		return $html . '</div>';
+	}
+
+	/**
+	 * Human readable name of the XML a table/HTML was built from.
+	 */
+	private function getSourceLabel(array $source, string $localeKey, array $locales): string
+	{
+		$localeName = $localeKey;
+		foreach ($locales as $locale) {
+			if ($locale['key'] === $localeKey) {
+				$localeName = $locale['label'];
+			}
+		}
+		switch ($source['kind']) {
+			case PublicationJatsSource::KIND_MAIN:
+				return __('plugins.generic.jatsParser.publication.jats.source.mainLabel', ['locale' => $localeName]);
+			case PublicationJatsSource::KIND_TRANSLATION:
+				return __('plugins.generic.jatsParser.publication.jats.source.translationLabel', ['locale' => $localeName]);
+			default:
+				$file = $source['submissionFile'];
+				return ($file ? ($file->getData('name', $localeKey) ?: $file->getLocalizedData('name')) : '') ?: __('common.none');
+		}
+	}
+
+	private function notification(string $class, string $title, string $description): string
+	{
+		return '<div class="pkp_notification" style="margin: 8px 0 0 0; font-weight: normal; text-transform: none;">'
+			. '<div class="' . $class . '"><span class="title">' . $title . '</span>'
+			. '<span class="description">' . $description . '</span></div></div>';
 	}
 }
 

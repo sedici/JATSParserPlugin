@@ -243,34 +243,6 @@
 					}
 				});
 			}
-
-			// Advertir si el usuario selecciona otro archivo XML en el selector de arriba sin guardar
-			document.addEventListener('change', function (e) {
-				if (e.target && e.target.type === 'radio') {
-					const nameAttr = e.target.getAttribute('name') || '';
-					if (nameAttr.indexOf('fullTextFileId') !== -1 || (e.target.closest && e.target.closest('[id*="fullTextFileId"]'))) {
-						const labelElem = e.target.closest('label');
-						const textElem = labelElem ? (labelElem.querySelector('.pkpFormFieldLabel_text') || labelElem) : null;
-						const newlySelectedXml = textElem ? textElem.textContent.trim() : '';
-
-						const badgeElem = document.querySelector('.citation-selected-xml-badge');
-						const currentTableXml = badgeElem ? (badgeElem.getAttribute('data-current-xml') || '').trim() : '';
-
-						const alertBox = document.getElementById('citationUnsavedXmlAlert');
-						const alertText = document.getElementById('citationUnsavedXmlAlertText');
-
-						if (alertBox && alertText && newlySelectedXml && currentTableXml) {
-							if (newlySelectedXml !== currentTableXml) {
-								alertText.innerHTML = '<strong>' + self.t('notice') + ':</strong> ' +
-									'Ha seleccionado "<strong>' + newlySelectedXml + '</strong>" en el selector de arriba. Para que la tabla de citas se genere con este nuevo archivo, presione "Guardar" en la esquina inferior derecha.';
-								alertBox.style.display = 'flex';
-							} else {
-								alertBox.style.display = 'none';
-							}
-						}
-					}
-				}
-			});
 		},
 	},
 });

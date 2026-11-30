@@ -12,7 +12,6 @@ use PKP\core\PKPApplication;
 use PKP\facades\Locale;
 use PKP\security\authorization\SubmissionAccessPolicy;
 use PKP\security\Role;
-use PKP\submissionFile\SubmissionFile;
 
 class JatsParserWorkflowHandler extends Handler
 {
@@ -48,8 +47,9 @@ class JatsParserWorkflowHandler extends Handler
             return new JSONMessage(false, __('common.error'));
         }
 
+        // Publication selected in the workflow; by default the working (latest) publication
         $publicationId = (int) $request->getUserVar('publicationId');
-        $publication = $publicationId ? Repo::publication()->get($publicationId) : $submission->getCurrentPublication();
+        $publication = $publicationId ? Repo::publication()->get($publicationId) : $submission->getLatestPublication();
 
         if (!$publication || $publication->getData('submissionId') != $submission->getId()) {
             return new JSONMessage(false, __('common.error'));
@@ -57,16 +57,9 @@ class JatsParserWorkflowHandler extends Handler
 
         $context = $request->getContext();
 
-        // Get production ready XML submission files
-        $submissionFiles = Repo::submissionFile()
-            ->getCollector()
-            ->filterBySubmissionIds([$submission->getId()])
-            ->filterByFileStages([SubmissionFile::SUBMISSION_FILE_PRODUCTION_READY])
-            ->getMany()
-            ->filter(function ($file) {
-                $mimetype = $file->getData('mimetype');
-                return $mimetype === 'text/xml' || $mimetype === 'application/xml';
-            });
+        // The source XML is the JATS of this publication (main article + translation sub-articles)
+        require_once __DIR__ . '/classes/PublicationJatsSource.php';
+        $jatsSource = new PublicationJatsSource($publication, $submission);
 
         $publicationApiUrl = $request->getDispatcher()->url(
             $request,
@@ -90,8 +83,7 @@ class JatsParserWorkflowHandler extends Handler
             $publicationApiUrl,
             $locales,
             $publication,
-            $submissionFiles,
-            __('plugins.generic.jatsParser.publication.jats.description')
+            $jatsSource
         );
 
         $formConfig = $form->getConfig();
