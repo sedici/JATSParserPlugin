@@ -33,7 +33,7 @@ msgid "plugins.generic.jatsParser.settings.covert.pdf"
 msgstr "Activar la conversión de JATS XML a PDF"
 
 msgid "plugins.generic.jatsParser.galley.import.description"
-msgstr "Esta opción permite guardar las galeradas en XML JATS como texto completo en todas las publicaciones de la revista. La importación se omite si una publicación ya tiene texto completo para una galerada dada. La importación comienza inmediatamente después de guardar el formulario."
+msgstr "Esta opción usa la galerada JATS XML de cada envío en producción como JATS de la publicación (junto con sus imágenes) y guarda su texto completo. Se omiten las publicaciones que ya tienen JATS, las publicadas o programadas (hay que crear una versión nueva) y las galeradas que no están en el idioma principal de la publicación. La importación comienza inmediatamente después de guardar el formulario."
 
 msgid "plugins.generic.jatsParser.galley.import.title"
 msgstr "Importar texto completo desde galeradas"
@@ -306,10 +306,10 @@ msgid "plugins.generic.jatsParser.settings.cslDateFormat.tokens"
 msgstr "<strong>Tokens disponibles:</strong><br/><ul><li><strong>d</strong>: Día con cero inicial (01-31)</li><li><strong>j</strong>: Día sin cero inicial (1-31)</li><li><strong>m</strong>: Mes con cero inicial (01-12)</li><li><strong>n</strong>: Mes sin cero inicial (1-12)</li><li><strong>M</strong>: Nombre corto del mes (ene, feb)</li><li><strong>F</strong>: Nombre completo del mes (enero, febrero)</li><li><strong>Y</strong>: Año (2025)</li></ul>"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml"
-msgstr "1. Archivo Fuente (JATS XML)"
+msgstr "1. XML fuente (JATS de la publicación)"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml.description"
-msgstr "Seleccione el archivo XML de producción para cada idioma."
+msgstr "JATSParser lee el JATS de la publicación (pestaña JATS): el artículo principal para el idioma principal y cada sub-article de traducción para su idioma."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.citations"
 msgstr "2. Asignación de Citas"
@@ -366,13 +366,13 @@ msgid "plugins.generic.jatsParser.publication.jats.html.checkboxLabel"
 msgstr "Generar / Actualizar HTML de publicación"
 
 msgid "plugins.generic.jatsParser.publication.jats.html.description"
-msgstr "Genera el HTML de publicación de SUMARC en la página del artículo a partir del XML seleccionado en el paso 1. Puede eliminarlo en cualquier momento si desea volver al formato original."
+msgstr "Genera el HTML de publicación de SUMARC en la página del artículo a partir del JATS de la publicación para cada idioma disponible. Puede eliminarlo en cualquier momento si desea volver al formato original."
 
 msgid "plugins.generic.jatsParser.publication.jats.html.activeTitle"
 msgstr "HTML de publicación activo"
 
 msgid "plugins.generic.jatsParser.publication.jats.html.alertOverwrite"
-msgstr "Atención: El HTML de publicación ya se encuentra generado para este idioma. Si mantiene marcada la casilla anterior al guardar, el contenido actual será sobrescrito con el archivo XML seleccionado."
+msgstr "Atención: El HTML de publicación ya se encuentra generado para este idioma. Si marca la casilla anterior al guardar, el contenido actual será sobrescrito con el contenido actual del JATS de la publicación."
 
 msgid "plugins.generic.jatsParser.publication.jats.html.deleteBtn"
 msgstr "Eliminar HTML de publicación"
@@ -396,7 +396,7 @@ msgid "plugins.generic.jatsParser.publication.jats.pdf.checkboxLabel"
 msgstr "Generar Galerada PDF"
 
 msgid "plugins.generic.jatsParser.publication.jats.pdf.description"
-msgstr "Genera la galerada PDF descargable en la sección de Galeradas de OJS a partir del XML seleccionado en el paso 1."
+msgstr "Genera la galerada PDF descargable en la sección de Galeradas de OJS a partir del JATS de la publicación para cada idioma disponible."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.epubOutput"
 msgstr "5. Galerada EPUB"
@@ -405,4 +405,49 @@ msgid "plugins.generic.jatsParser.publication.jats.epub.checkboxLabel"
 msgstr "Generar Galerada EPUB"
 
 msgid "plugins.generic.jatsParser.publication.jats.epub.description"
-msgstr "Genera la galerada EPUB descargable en la sección de Galeradas de OJS a partir del XML seleccionado en el paso 1."
+msgstr "Genera la galerada EPUB descargable en la sección de Galeradas de OJS a partir del JATS de la publicación para cada idioma disponible."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.main"
+msgstr "Artículo principal"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.translation"
+msgstr "Traducción (sub-article {$lang})"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.legacy"
+msgstr "XML de Producción seleccionado anteriormente"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.notAvailable"
+msgstr "No disponible"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.noJats"
+msgstr "La publicación todavía no tiene un JATS. Súbalo o genérelo (por ejemplo, convirtiendo el DOCX) en la pestaña JATS de la publicación y vuelva a esta pestaña."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.legacyNotice"
+msgstr "La publicación no tiene JATS: se usan los XML de Producción elegidos anteriormente para cada idioma (datos de una versión previa del plugin). Cuando la publicación tenga un JATS, se usará ese."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.loadingError"
+msgstr "No se pudo leer el JATS de la publicación: {$error}"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.noAutoRegenerate"
+msgstr "El HTML y las galeradas no se regeneran solos: si el JATS cambia (Texture, nueva conversión, enriquecimiento), vuelva a generarlos desde esta pestaña."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.mainLabel"
+msgstr "JATS de la publicación: artículo principal ({$locale})"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.translationLabel"
+msgstr "JATS de la publicación: traducción ({$locale})"
+
+msgid "plugins.generic.jatsParser.publication.jats.citations.noMainArticle"
+msgstr "La tabla de citas se arma a partir del artículo principal del JATS de la publicación, que no está disponible."
+
+msgid "plugins.generic.jatsParser.publication.jats.html.outdatedTitle"
+msgstr "HTML desactualizado"
+
+msgid "plugins.generic.jatsParser.publication.jats.html.outdated"
+msgstr "El JATS de la publicación cambió para este idioma después de generar el HTML. El HTML no se regenera automáticamente: marque la casilla y guarde para actualizarlo."
+
+msgid "plugins.generic.jatsParser.publication.jats.html.languageNotInJats"
+msgstr "Este idioma ya no está en el JATS de la publicación (no hay artículo principal ni sub-article de traducción). El HTML existente no puede regenerarse; puede eliminarlo."
+
+msgid "plugins.generic.jatsParser.publication.jats.references.publicationJats"
+msgstr "JATS de la publicación (lista de referencias del artículo principal)"

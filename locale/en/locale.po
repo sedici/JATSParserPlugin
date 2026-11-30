@@ -36,7 +36,7 @@ msgid "plugins.generic.jatsParser.galley.import"
 msgstr "Import of JATS XML galleys"
 
 msgid "plugins.generic.jatsParser.galley.import.description"
-msgstr "This options allows to save JATS XML galleys as a full-text across all publications in the journal. Import is omitted if a publication already has full-text for a given galley. Import starts immediately after saving the form"
+msgstr "This option uses the JATS XML galley of each submission in production as the JATS of the publication (with its images) and saves its full text. Publications that already have a JATS, published or scheduled publications (a new version must be created) and galleys not in the primary language of the publication are skipped. Import starts immediately after saving the form."
 
 msgid "plugins.generic.jatsParser.galley.import.title"
 msgstr "Import full-text from galleys"
@@ -287,10 +287,10 @@ msgid "plugins.generic.jatsParser.settings.cslDateFormat.tokens"
 msgstr "<strong>Available tokens:</strong><br/><ul><li><strong>d</strong>: Day with leading zero (01-31)</li><li><strong>j</strong>: Day without leading zero (1-31)</li><li><strong>m</strong>: Month with leading zero (01-12)</li><li><strong>n</strong>: Month without leading zero (1-12)</li><li><strong>M</strong>: Short month name (Jan, Feb)</li><li><strong>F</strong>: Full month name (January, February)</li><li><strong>Y</strong>: Year (2025)</li></ul>"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml"
-msgstr "1. Source File (JATS XML)"
+msgstr "1. Source XML (publication JATS)"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml.description"
-msgstr "Select the production XML file for each language."
+msgstr "JATSParser reads the JATS of the publication (JATS tab): the main article for the primary language and each translation sub-article for its language."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.citations"
 msgstr "2. Citation Assignment"
@@ -350,13 +350,13 @@ msgid "plugins.generic.jatsParser.publication.jats.html.checkboxLabel"
 msgstr "Generate / Update Publication HTML"
 
 msgid "plugins.generic.jatsParser.publication.jats.html.description"
-msgstr "Generates the SUMARC publication HTML on the article page from the XML file selected in step 1. You can delete it at any time if you wish to return to the original layout."
+msgstr "Generates the SUMARC publication HTML on the article page from the publication JATS for each available language. You can delete it at any time if you wish to return to the original layout."
 
 msgid "plugins.generic.jatsParser.publication.jats.html.activeTitle"
 msgstr "Publication HTML is active"
 
 msgid "plugins.generic.jatsParser.publication.jats.html.alertOverwrite"
-msgstr "Notice: Publication HTML is already generated for this language. If you keep the generation option selected upon saving, current content will be overwritten with the selected XML file."
+msgstr "Notice: Publication HTML is already generated for this language. If you check the option above upon saving, current content will be overwritten with the current content of the publication JATS."
 
 msgid "plugins.generic.jatsParser.publication.jats.html.deleteBtn"
 msgstr "Delete Publication HTML"
@@ -380,7 +380,7 @@ msgid "plugins.generic.jatsParser.publication.jats.pdf.checkboxLabel"
 msgstr "Generate PDF Galley"
 
 msgid "plugins.generic.jatsParser.publication.jats.pdf.description"
-msgstr "Generates the downloadable PDF galley in the OJS Galleys section from the XML file selected in step 1."
+msgstr "Generates the downloadable PDF galley in the OJS Galleys section from the publication JATS for each available language."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.epubOutput"
 msgstr "5. EPUB Galley"
@@ -389,4 +389,49 @@ msgid "plugins.generic.jatsParser.publication.jats.epub.checkboxLabel"
 msgstr "Generate EPUB Galley"
 
 msgid "plugins.generic.jatsParser.publication.jats.epub.description"
-msgstr "Generates the downloadable EPUB galley in the OJS Galleys section from the XML file selected in step 1."
+msgstr "Generates the downloadable EPUB galley in the OJS Galleys section from the publication JATS for each available language."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.main"
+msgstr "Main article"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.translation"
+msgstr "Translation (sub-article {$lang})"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.legacy"
+msgstr "Previously selected production XML"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.notAvailable"
+msgstr "Not available"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.noJats"
+msgstr "The publication has no JATS yet. Upload or generate it (for example, by converting the DOCX) in the JATS tab of the publication and come back to this tab."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.legacyNotice"
+msgstr "The publication has no JATS: the production XML files previously chosen for each language are used (data from an earlier version of the plugin). Once the publication has a JATS, it will be used instead."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.loadingError"
+msgstr "The publication JATS could not be read: {$error}"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.noAutoRegenerate"
+msgstr "The HTML and the galleys are not regenerated automatically: if the JATS changes (Texture, a new conversion, enrichment), generate them again from this tab."
+
+msgid "plugins.generic.jatsParser.publication.jats.source.mainLabel"
+msgstr "Publication JATS: main article ({$locale})"
+
+msgid "plugins.generic.jatsParser.publication.jats.source.translationLabel"
+msgstr "Publication JATS: translation ({$locale})"
+
+msgid "plugins.generic.jatsParser.publication.jats.citations.noMainArticle"
+msgstr "The citation table is built from the main article of the publication JATS, which is not available."
+
+msgid "plugins.generic.jatsParser.publication.jats.html.outdatedTitle"
+msgstr "Outdated HTML"
+
+msgid "plugins.generic.jatsParser.publication.jats.html.outdated"
+msgstr "The publication JATS changed for this language after the HTML was generated. The HTML is not regenerated automatically: check the option and save to update it."
+
+msgid "plugins.generic.jatsParser.publication.jats.html.languageNotInJats"
+msgstr "This language is no longer in the publication JATS (no main article nor translation sub-article). The existing HTML can not be regenerated; you can delete it."
+
+msgid "plugins.generic.jatsParser.publication.jats.references.publicationJats"
+msgstr "Publication JATS (reference list of the main article)"
