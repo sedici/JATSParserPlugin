@@ -89,12 +89,16 @@ class JatsLanguageExtractor
 	 * Where the content of a language lives: KIND_MAIN, KIND_TRANSLATION or null (not available).
 	 *
 	 * @param string $lang two-letter code requested
-	 * @param string $primaryLang two-letter code of the publication's primary locale
+	 * @param string $primaryLang two-letter code of the publication's primary locale, used only when the
+	 *   JATS does not declare the language of the main article
 	 */
 	public function getKind(string $lang, string $primaryLang): ?string
 	{
 		$lang = self::langFromLocale($lang);
-		$primaryLang = self::langFromLocale($primaryLang);
+		// The language of the main article is the one written in the JATS (<article xml:lang>), so
+		// changing the submission language after converting does not swap main article and translations.
+		// The publication language is only used when the JATS does not declare one.
+		$primaryLang = $this->getMainLang() ?: self::langFromLocale($primaryLang);
 		if ($lang === '') {
 			return null;
 		}
