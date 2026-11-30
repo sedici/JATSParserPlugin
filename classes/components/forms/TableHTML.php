@@ -187,7 +187,7 @@ class TableHTML {
         $savedCitations = $this->getCurrentXmlSavedCitations();
 
         foreach ($this->bibrXrefsArray as $xrefId => $data){
-            $rids = explode(' ', $data['rid']);
+            $rids = preg_split('/\s+/', trim($data['rid']), -1, PREG_SPLIT_NO_EMPTY);
             foreach ($rids as $singleRid) {
                 if (!isset($this->arrayData['bibr_citations_data'][$xrefId])) {
                     $isSaved = array_key_exists($xrefId, $savedCitations);
@@ -203,7 +203,8 @@ class TableHTML {
                     ];
                 }
                 foreach ($this->referencesArray as $id => $reference) {
-                    if (strpos($singleRid, $id) !== false) {
+                    // Exact match: with sequential ids, "bib10" must not also match "bib1"
+                    if ($singleRid === (string) $id) {
                         $this->arrayData['bibr_citations_data'][$xrefId]['references'][] = [
                             'id' => $id,
                             'reference' => $reference['reference'],
