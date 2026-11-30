@@ -515,12 +515,9 @@ class TableHTML {
             return $this->resolvedCitationsMap;
         }
 
+        // Saved citations only cover the ones edited in the table: the others keep their default
+        // text, so the defaults are always computed and the saved ones are applied on top.
         $saved = $this->getCurrentXmlSavedCitations();
-        if (!empty($saved)) {
-            $this->resolvedCitationsMap = $saved;
-            self::$resolvedCitationsCache[$cacheKey] = $saved;
-            return $saved;
-        }
 
         $map = [];
         try {
@@ -579,6 +576,12 @@ class TableHTML {
                 }
             } catch (\Throwable $e2) {
                 // ignore fallback error
+            }
+        }
+
+        foreach ($saved as $xrefId => $citationText) {
+            if (is_string($citationText) && $citationText !== '') {
+                $map[$xrefId] = $citationText;
             }
         }
 
