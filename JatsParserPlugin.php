@@ -20,6 +20,10 @@ require_once __DIR__ . '/classes/JATSParserDocument.php';
 require_once __DIR__ . '/classes/components/forms/PublicationJATSUploadForm.php';
 require_once __DIR__ . '/classes/daos/CustomPublicationSettingsDAO.php';
 require_once __DIR__ . '/classes/Processors/ReferencesProcessor.php';
+require_once __DIR__ . '/classes/JatsLanguageExtractor.php';
+require_once __DIR__ . '/classes/PublicationJatsSource.php';
+require_once __DIR__ . '/classes/JatsParserConfiguration.php';
+require_once __DIR__ . '/classes/CitationTableData.php';
 
 use APP\core\Application;
 use APP\core\Request;
@@ -57,6 +61,7 @@ use PKP\plugins\GenericPlugin;
 use PKP\plugins\Hook;
 use PKP\plugins\PluginRegistry;
 use PKP\submission\Genre;
+use PKP\submission\PKPSubmission;
 use PKP\submissionFile\SubmissionFile;
 
 if (!defined('CREATE_PDF_QUERY')) {
@@ -520,18 +525,29 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
+	 * Configuration for the library output strategies, bound to the per-language XML extracted from the
+	 * publication JATS (the strategies would otherwise read the whole JATS file by its id).
+	 */
+	private function createConfiguration(array $metadata, string $xmlPath): JatsParserConfiguration
+	{
+		$configuration = new JatsParserConfiguration($metadata);
+		$configuration->lockXmlFilePath($xmlPath);
+		return $configuration;
+	}
+
+	/**
 	 * @param $article Submission
 	 * @param $request PKPRequest
 	 * @param $htmlDocument HTMLDocument
 	 * @param $issue Issue
 	 * @param
 	 */
-	private function pdfCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId): string
+	private function pdfCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId, string $xmlPath): string
 	{
 
 		$metadata = $this->getMetadata($publication, $localeKey, $request, $htmlString);
 		$ojsConfiguration = $this->getConfiguration($request);
-		$configuration = new Configuration($metadata);
+		$configuration = $this->createConfiguration($metadata, $xmlPath);
 		$fileMgr = new PrivateFileManager();
 		$journalId = $request->getContext() ? $request->getContext()->getId() : 1;
 
@@ -546,11 +562,11 @@ class JatsParserPlugin extends GenericPlugin
 	/**
 	 * @brief Generates and persists the enriched HTML for the publication
 	 */
-	private function htmlCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId): string
+	private function htmlCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId, string $xmlPath): string
 	{
 		$metadata = $this->getMetadata($publication, $localeKey, $request, $htmlString);
 		$ojsConfiguration = $this->getConfiguration($request);
-		$configuration = new Configuration($metadata);
+		$configuration = $this->createConfiguration($metadata, $xmlPath);
 		$fileMgr = new PrivateFileManager();
 		$journalId = $request->getContext() ? $request->getContext()->getId() : 1;
 
@@ -590,8 +606,12 @@ class JatsParserPlugin extends GenericPlugin
 		$schema = $args[0];
 		$baseProp = ['multilingual' => true, 'apiSummary' => true, 'validation' => ['nullable']];
 
+		// Legacy: production ready XML chosen per locale before the publication JATS was the source.
+		// It is no longer written, only read when a publication has no JATS.
 		$schema->properties->{'jatsParser::fullTextFileId'} = (object) array_merge($baseProp, ['type' => 'integer']);
 		$schema->properties->{'jatsParser::fullText'} = (object) array_merge($baseProp, ['type' => 'string']);
+		// Fingerprint of the JATS content (per language) the HTML was generated from, to warn when it changes
+		$schema->properties->{'jatsParser::fullTextJatsHash'} = (object) array_merge($baseProp, ['type' => 'string']);
 		$schema->properties->{'jatsParser::citationTableData'} = (object) array_merge($baseProp, ['type' => 'string']);
 		$schema->properties->{'jatsParser::generateHtml'} = (object) array_merge($baseProp, [
 			'type' => 'array',
@@ -606,89 +626,6 @@ class JatsParserPlugin extends GenericPlugin
 			'type' => 'array',
 			'items' => (object) ['type' => 'boolean']
 		]);
-	}
-
-	/**
-	 * @param string $hookname
-	 * @param array $args [string, TemplateManager]
-	 */
-	function publicationTemplateData(string $hookname, array $args): void
-	{
-		/**
-		 * @var $templateMgr TemplateManager
-		 * @var $submission Submission
-		 * @var $submissionFileDao SubmissionFileDAO
-		 * @var $submissionFile SubmissionFile
-		 */
-		$templateMgr = $args[1];
-		$request = $this->getRequest();
-		$context = $request->getContext();
-		$submission = $templateMgr->getTemplateVars('submission');
-		$latestPublication = $submission->getLatestPublication();
-		$latestPublicationApiUrl = $request->getDispatcher()->url($request, ROUTE_API, $context->getData('urlPath'), 'submissions/' . $submission->getId() . '/publications/' . $latestPublication->getId());
-
-		$supportedSubmissionLocales = $context->getSupportedSubmissionLocales();
-
-		/*
-		*The method AppLocale::getAllLocales() has been replaced by PKP\facades\Locale::getLocales(),
-		*but instead of returning the locale display name, it returns a LocaleMetadata instance, which holds extra information.
-		*
-		*/
-		//$localeNames = AppLocale::getAllLocales();
-		$localeNames = \PKP\facades\Locale::getLocales();
-
-		$locales = array_map(function ($localeKey) use ($localeNames) {
-			return ['key' => $localeKey, 'label' => isset($localeNames[$localeKey]) ? $localeNames[$localeKey]->getDisplayName() : $localeKey];
-		}, $supportedSubmissionLocales);
-
-		/*
-		import('lib.pkp.classes.submission.SubmissionFile'); // const
-		$submissionFiles = Services::get('submissionFile')->getMany([
-			'submissionIds' => [$submission->getId()],
-			'fileStages' => [SUBMISSION_FILE_PRODUCTION_READY],
-		]);
-		*/
-
-		$submissionFiles = Repo::submissionFile()
-			->getCollector()
-			->filterBySubmissionIds([$submission->getId()])
-			->filterByFileStages([SUBMISSION_FILE_PRODUCTION_READY])
-			->getMany(); // ← Devuelve LazyCollection
-
-		$submissionFilesXML = array();
-		foreach ($submissionFiles as $submissionFile) {
-			if (in_array($submissionFile->getData('mimetype'), array("application/xml", "text/xml"))) {
-				$submissionFilesXML[] = $submissionFile;
-			}
-		}
-
-		$dispatcher = $request->getDispatcher();
-
-		//$submissionProps = Services::get('submission')->getProperties($submission, array('stageId'), array('request' => $request));
-		$submissionProps = ['stageId' => $submission->getData('stageId')];
-
-		$currentPath = $dispatcher->url($request, ROUTE_PAGE, null, 'workflow', 'fullTextPreview', $submission->getId(), $submissionProps);
-		if (!empty($submissionFilesXML)) {
-			$msg = $templateMgr->smartyTranslate(array(
-				'key' => 'plugins.generic.jatsParser.publication.jats.description',
-				'params' => array("previewPath" => $currentPath)
-			), $templateMgr);
-		} else {
-			$msg = $templateMgr->smartyTranslate(array(
-				'key' => 'plugins.generic.jatsParser.publication.jats.descriptionEmpty'
-			), $templateMgr);
-		}
-
-		$form = new PublicationJATSUploadForm($latestPublicationApiUrl, $locales, $latestPublication, $submissionFilesXML, $msg);
-		$state = $templateMgr->getTemplateVars('state');
-		$state['components'][FORM_PUBLICATION_JATS_FULLTEXT] = $form->getConfig();
-		$state['publicationFormIds'][] = FORM_PUBLICATION_JATS_FULLTEXT;
-		$templateMgr->assign('state', $state);
-		$pluginBaseUrl = $request->getBaseUrl() . '/' . $this->getPluginPath();
-		$templateMgr->assign('jatsParserPluginUrl', $pluginBaseUrl);
-		$templateMgr->assign('jatsPublicationApiUrl', $latestPublicationApiUrl);
-
-		$templateMgr->display($this->getTemplateResource("workflowJatsFulltext.tpl"));
 	}
 
 	/**
@@ -812,26 +749,35 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
-	 * Parse JATS XML and enrich HTML with images, references, footnotes and navigation
+	 * Parse the JATS XML of one language and enrich the HTML with images, references, footnotes and navigation
 	 *
-	 * @param SubmissionFile $submissionFile
+	 * @param array $source result of PublicationJatsSource::resolve(): per-language XML path and the JATS
+	 *  SubmissionFile that owns the dependent images
 	 * @param Publication $publication
 	 * @param string $localeKey
 	 * @param bool $isBase64Images true for HTML web (base64 data URIs), false for local server paths (PDF)
 	 * @return string
 	 */
-	private function buildEnrichedHtml($submissionFile, $publication, string $localeKey, bool $isBase64Images): string
+	private function buildEnrichedHtml(array $source, $publication, string $localeKey, bool $isBase64Images): string
 	{
-		$privateFileManager = new PrivateFileManager();
-		$jatsFilePath = $privateFileManager->getBasePath() . DIRECTORY_SEPARATOR . $submissionFile->getData('path');
+		$xmlPath = $source['path'];
 
-		$htmlDocument = $this->getFullTextFromJats($submissionFile);
+		$htmlDocument = $this->getFullTextFromJatsPath($xmlPath);
 		$htmlString = $htmlDocument->saveAsHTML();
 
-		$htmlString = $this->_setSupplImgPath($submissionFile, $htmlString, $isBase64Images);
-		$htmlString = $this->_setReferences($publication, $localeKey, $htmlString, $jatsFilePath);
-		$htmlString = $this->_setFootnotes($publication, $localeKey, $htmlString);
+		$htmlString = $this->_setSupplImgPath($source['submissionFile'], $htmlString, $isBase64Images);
+		$htmlString = $this->_setReferences($publication, $localeKey, $htmlString, $xmlPath);
+		$htmlString = $this->_setFootnotes($xmlPath, $htmlString);
 		return \JATSParser\TemplateHandler\HTML\HTMLProcessingService::injectFootnoteNavigation($htmlString);
+	}
+
+	/**
+	 * Resolver of the XML used for each locale of a publication: its JATS (main article / translation
+	 * sub-articles), looked up by publication on every call
+	 */
+	public function getJatsSource(Publication $publication): PublicationJatsSource
+	{
+		return new PublicationJatsSource($publication);
 	}
 
 	/**
@@ -854,87 +800,57 @@ class JatsParserPlugin extends GenericPlugin
 			if (is_array($params['jatsParser::deleteHtml'])) {
 				foreach ($params['jatsParser::deleteHtml'] as $localeKey => $shouldDelete) {
 					if (!empty($shouldDelete)) {
-						\Illuminate\Support\Facades\DB::table('publication_settings')
-							->where('publication_id', '=', (int)$newPublication->getId())
-							->where('setting_name', '=', 'jatsParser::fullText')
-							->where('locale', '=', $localeKey)
-							->delete();
-						$newPublication->setData('jatsParser::fullText', null, $localeKey);
+						$this->deleteFullText($newPublication, $localeKey);
 					}
 				}
 			} elseif (!empty($params['jatsParser::deleteHtml'])) {
-				\Illuminate\Support\Facades\DB::table('publication_settings')
-					->where('publication_id', '=', (int)$newPublication->getId())
-					->where('setting_name', '=', 'jatsParser::fullText')
-					->delete();
-				$newPublication->setData('jatsParser::fullText', null);
+				$this->deleteFullText($newPublication, null);
 			}
 			$newPublication->setData('jatsParser::deleteHtml', null);
 		}
 
-		// 2. Handle XML file selection
-		if (array_key_exists('jatsParser::fullTextFileId', $params) && is_array($params['jatsParser::fullTextFileId'])) {
-			foreach ($params['jatsParser::fullTextFileId'] as $localeKey => $fileId) {
-				if (empty($fileId)) {
-					$newPublication->setData('jatsParser::fullTextFileId', null, $localeKey);
-					\Illuminate\Support\Facades\DB::table('publication_settings')
-						->where('publication_id', '=', (int)$newPublication->getId())
-						->where('setting_name', '=', 'jatsParser::fullText')
-						->where('locale', '=', $localeKey)
-						->delete();
-					$newPublication->setData('jatsParser::fullText', null, $localeKey);
-				} else {
-					$newPublication->setData('jatsParser::fullTextFileId', $fileId, $localeKey);
-				}
-			}
+		// The XML is no longer chosen per locale: it is always the JATS of the publication.
+		// Ignore the old field if an outdated client still sends it.
+		if (array_key_exists('jatsParser::fullTextFileId', $params)) {
+			$newPublication->setData('jatsParser::fullTextFileId', $args[1]->getData('jatsParser::fullTextFileId'));
 		}
 
-		// Handle Citations Table Data saving
+		// 2. Citations table data: jatsParser::citationTableData[locale] = {xrefId: text}
 		if (array_key_exists('jatsParser::citationTableData', $params)) {
-			require_once __DIR__ . '/classes/daos/CustomPublicationSettingsDAO.php';
 			$customPublicationSettingsDao = new \CustomPublicationSettingsDAO();
 			$citationParam = $params['jatsParser::citationTableData'];
+			if (is_string($citationParam)) {
+				$citationParam = [$this->getJatsSource($newPublication)->getPrimaryLocale() => $citationParam];
+			}
 
 			if (is_array($citationParam)) {
 				foreach ($citationParam as $localeKey => $citationJson) {
-					if (!empty($citationJson)) {
-						$jsonString = is_array($citationJson) ? json_encode($citationJson) : $citationJson;
-						$customPublicationSettingsDao->updateSetting($newPublication->getId(), 'jatsParser::citationTableData', $jsonString, $localeKey);
-						$newPublication->setData('jatsParser::citationTableData', $jsonString, $localeKey);
-					}
+					if (empty($citationJson) || !is_string($localeKey)) continue;
+					// Old clients send {"fileId": {path: {...}}}: store only the flat map
+					$jsonString = CitationTableData::toJson($citationJson);
+					$customPublicationSettingsDao->updateSetting($newPublication->getId(), 'jatsParser::citationTableData', $jsonString, $localeKey);
+					$newPublication->setData('jatsParser::citationTableData', $jsonString, $localeKey);
 				}
-			} elseif (is_string($citationParam) && !empty($citationParam)) {
-				$localeKey = $newPublication->getData('locale') ?: 'es';
-				$customPublicationSettingsDao->updateSetting($newPublication->getId(), 'jatsParser::citationTableData', $citationParam, $localeKey);
-				$newPublication->setData('jatsParser::citationTableData', $citationParam, $localeKey);
 			}
 		}
 
-		// 3. Handle HTML generation (independent of whether fullTextFileId was modified in this request)
+		// 3. HTML generation from the publication JATS
 		if (array_key_exists('jatsParser::generateHtml', $params) && is_array($params['jatsParser::generateHtml'])) {
+			$jatsSource = $this->getJatsSource($newPublication);
+			$request = Application::get()->getRequest();
 			foreach ($params['jatsParser::generateHtml'] as $localeKey => $genVal) {
 				if (!$this->isCheckboxChecked($genVal)) continue;
 
-				$fileId = null;
-				if (isset($params['jatsParser::fullTextFileId'][$localeKey])) {
-					$fileId = $params['jatsParser::fullTextFileId'][$localeKey];
-				}
-				if (empty($fileId)) {
-					$fileId = $newPublication->getData('jatsParser::fullTextFileId', $localeKey);
-				}
+				$source = $jatsSource->resolve($localeKey);
+				if (!$source) continue; // language not available in the JATS
 
-				if (empty($fileId)) continue;
+				$htmlString = $this->buildEnrichedHtml($source, $newPublication, $localeKey, true);
 
-				$submissionFile = Repo::submissionFile()->get($fileId);
-				if ($submissionFile) {
-					$htmlString = $this->buildEnrichedHtml($submissionFile, $newPublication, $localeKey, true);
+				// Generar y persistir el HTML con la plantilla SUMARC
+				$html = $this->htmlCreation($htmlString, $newPublication, $request, $localeKey, $source['submissionFile']->getId(), $source['path']);
 
-					// Generar y persistir el HTML con la plantilla SUMARC
-					$request = Application::get()->getRequest();
-					$html = $this->htmlCreation($htmlString, $newPublication, $request, $localeKey, $fileId);
-
-					$newPublication->setData('jatsParser::fullText', $html, $localeKey);
-				}
+				$newPublication->setData('jatsParser::fullText', $html, $localeKey);
+				$newPublication->setData('jatsParser::fullTextJatsHash', $source['hash'], $localeKey);
 			}
 			$newPublication->setData('jatsParser::generateHtml', null);
 		}
@@ -943,8 +859,26 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
+	 * Remove the generated HTML (and its JATS fingerprint) of a locale, or of every locale if $localeKey is null
+	 */
+	private function deleteFullText(Publication $publication, ?string $localeKey): void
+	{
+		$query = \Illuminate\Support\Facades\DB::table('publication_settings')
+			->where('publication_id', '=', (int) $publication->getId())
+			->whereIn('setting_name', ['jatsParser::fullText', 'jatsParser::fullTextJatsHash']);
+		if ($localeKey !== null) {
+			$query->where('locale', '=', $localeKey);
+		}
+		$query->delete();
+
+		$publication->setData('jatsParser::fullText', null, $localeKey);
+		$publication->setData('jatsParser::fullTextJatsHash', null, $localeKey);
+	}
+
+	/**
 	 * Hook callback for SubmissionFile::delete::before
-	 * Clean up fullTextFileId, fullText, and citationTableData if the source XML file is deleted
+	 * Clean up the generated HTML and the citation table data when the source XML is deleted:
+	 * the JATS of a publication, or a legacy production ready XML referenced by jatsParser::fullTextFileId
 	 *
 	 * @param string $hookName
 	 * @param array $args [$submissionFile]
@@ -962,7 +896,23 @@ class JatsParserPlugin extends GenericPlugin
 			return false;
 		}
 
-		// Find all publications referencing this fileId as jatsParser::fullTextFileId
+		// JATS of a publication: every locale of that publication was generated from it
+		if (
+			(int) $submissionFile->getData('fileStage') === SubmissionFile::SUBMISSION_FILE_JATS &&
+			(int) $submissionFile->getData('assocType') === Application::ASSOC_TYPE_PUBLICATION &&
+			$submissionFile->getData('assocId')
+		) {
+			\Illuminate\Support\Facades\DB::table('publication_settings')
+				->where('publication_id', '=', (int) $submissionFile->getData('assocId'))
+				->whereIn('setting_name', [
+					'jatsParser::fullText',
+					'jatsParser::fullTextJatsHash',
+					'jatsParser::citationTableData'
+				])
+				->delete();
+		}
+
+		// Legacy: find all publications referencing this fileId as jatsParser::fullTextFileId
 		$affectedSettings = \Illuminate\Support\Facades\DB::table('publication_settings')
 			->where('setting_name', '=', 'jatsParser::fullTextFileId')
 			->where('setting_value', '=', (string) $fileId)
@@ -972,6 +922,21 @@ class JatsParserPlugin extends GenericPlugin
 			$publicationId = (int) $setting->publication_id;
 			$locale = (string) $setting->locale;
 
+			// If the publication already has a JATS, its HTML does not come from the legacy file
+			$settingNames = ['jatsParser::fullTextFileId'];
+			$publicationHasJats = \Illuminate\Support\Facades\DB::table('submission_files')
+				->where('file_stage', '=', SubmissionFile::SUBMISSION_FILE_JATS)
+				->where('assoc_type', '=', Application::ASSOC_TYPE_PUBLICATION)
+				->where('assoc_id', '=', $publicationId)
+				->exists();
+			if (!$publicationHasJats) {
+				$settingNames = array_merge($settingNames, [
+					'jatsParser::fullText',
+					'jatsParser::fullTextJatsHash',
+					'jatsParser::citationTableData'
+				]);
+			}
+
 			\Illuminate\Support\Facades\DB::table('publication_settings')
 				->where('publication_id', '=', $publicationId)
 				->where(function ($q) use ($locale) {
@@ -980,11 +945,7 @@ class JatsParserPlugin extends GenericPlugin
 						$q->orWhere('locale', '=', '');
 					}
 				})
-				->whereIn('setting_name', [
-					'jatsParser::fullTextFileId',
-					'jatsParser::fullText',
-					'jatsParser::citationTableData'
-				])
+				->whereIn('setting_name', $settingNames)
 				->delete();
 		}
 
@@ -1028,6 +989,11 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
+	 * Value of the "jatsParser::references" option that means "the JATS of the publication"
+	 */
+	public const REFERENCES_FROM_PUBLICATION_JATS = 'publicationJats';
+
+	/**
 	 * @param string $hookname
 	 * @param array $args
 	 * @return bool
@@ -1039,13 +1005,29 @@ class JatsParserPlugin extends GenericPlugin
 		$params = $args[2];
 		if (!array_key_exists('jatsParser::references', $params)) return false;
 
-		$fileId = $params['jatsParser::references'];
-		if (!$fileId) return false;
+		$referencesSource = $params['jatsParser::references'];
+		if (!$referencesSource) return false;
 
-		//$submissionFile = Services::get('submissionFile')->get($fileId);
-		$submissionFile = Repo::submissionFile()->get($fileId);
+		$jatsSource = $this->getJatsSource($newPublication);
+		$xmlPath = null;
+		$locale = $jatsSource->getPrimaryLocale();
 
-		$htmlDocument = $this->getFullTextFromJats($submissionFile);
+		if ($referencesSource === self::REFERENCES_FROM_PUBLICATION_JATS) {
+			// The reference list is shared by every language: read it from the main article
+			$source = $jatsSource->resolve($locale);
+			if (!$source) return false;
+			$xmlPath = $source['path'];
+		} elseif (is_numeric($referencesSource) && !$jatsSource->hasJats()) {
+			// Legacy: production ready XML referenced by jatsParser::fullTextFileId
+			$submissionFile = Repo::submissionFile()->get((int) $referencesSource);
+			if (!$submissionFile || (int) $submissionFile->getData('submissionId') !== (int) $newPublication->getData('submissionId')) return false;
+			$xmlPath = PublicationJatsSource::getFilePath($submissionFile);
+			$locale = $submissionFile->getSubmissionLocale() ?: $locale;
+		} else {
+			return false;
+		}
+
+		$htmlDocument = $this->getFullTextFromJatsPath($xmlPath);
 
 		$request = $this->getRequest();
 		$context = $request->getContext();
@@ -1053,7 +1035,7 @@ class JatsParserPlugin extends GenericPlugin
 		// Get citations style, define default if not set
 		$citationStyle = $this->getCitationStyle($context);
 
-		$lang = str_replace('_', '-', $submissionFile->getSubmissionLocale());
+		$lang = str_replace('_', '-', $locale);
 		$dateFormat = $this->getSetting($context->getId(), 'cslDateFormat');
 		if (empty($dateFormat)) {
 			$dateFormat = 'Y-m-d';
@@ -1072,37 +1054,32 @@ class JatsParserPlugin extends GenericPlugin
 		$request = $args[3];
 		if (!array_key_exists('jatsParser::epubGalley', $params)) return false;
 		$localePare = $params['jatsParser::epubGalley'];
+		$jatsSource = $this->getJatsSource($newPublication);
 
-		foreach ($localePare as $localeKey => $createEpub) {
-		
+		foreach ((array) $localePare as $localeKey => $createEpub) {
+
 			if (!$this->isCheckboxChecked($createEpub)) continue;
-			
-			// Obtener el ID del archivo XML para este idioma
-			$jatsFileId = $newPublication->getData('jatsParser::fullTextFileId', $localeKey);
-			if (empty($jatsFileId) && isset($params['jatsParser::fullTextFileId'][$localeKey])) {
-				$jatsFileId = $params['jatsParser::fullTextFileId'][$localeKey];
-			}
-			if (empty($jatsFileId)) continue;
-			
-			$jatsSubmissionFile = Repo::submissionFile()->get($jatsFileId);
-			if (!$jatsSubmissionFile) continue;
-			
+
+			// XML de este idioma: artículo principal o sub-article de traducción del JATS de la publicación
+			$source = $jatsSource->resolve($localeKey);
+			if (!$source) continue;
+
 			// Parsear y enriquecer el HTML para compilar el EPUB
-			$fullTextHtml = $this->buildEnrichedHtml($jatsSubmissionFile, $newPublication, $localeKey, false);
-			
+			$fullTextHtml = $this->buildEnrichedHtml($source, $newPublication, $localeKey, false);
+
 			// Generar EPUB (delegado a epubCreation)
-			$epub = $this->epubCreation($fullTextHtml, $newPublication, $request, $localeKey, $jatsFileId);
+			$epub = $this->epubCreation($fullTextHtml, $newPublication, $request, $localeKey, $source['submissionFile']->getId(), $source['path']);
 			if (empty($epub)) continue;
-			
+
 			// Crear la galerada EPUB
 			$epubGalleyId = $this->createGalley($localeKey, $newPublication, 'plugins.generic.jatsParser.publication.galley.epub.label');
-			
+
 			// Obtener el objeto Galley usando Repo::galley()->get()
 			$epubGalley = Repo::galley()->get($epubGalleyId);
 
 			if ($epubGalley) {
 				// Crear y asociar el archivo físico del EPUB
-				$epubSubmissionFile = $this->_setEpubSubmissionFile($epub, $newPublication, $epubGalley);
+				$epubSubmissionFile = $this->_setGalleySubmissionFile($epub, 'epub', 'application/epub+zip', $newPublication, $epubGalley, $source);
 				if ($epubSubmissionFile) {
 					Repo::galley()->edit($epubGalley, [
 						'submissionFileId' => $epubSubmissionFile->getId(),
@@ -1117,10 +1094,10 @@ class JatsParserPlugin extends GenericPlugin
 		return false;
 	}
 
-	function epubCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId) {
+	function epubCreation(string $htmlString, Publication $publication, Request $request, string $localeKey, int $fileId, string $xmlPath) {
 		$metadata = $this->getMetadata($publication, $localeKey, $request, $htmlString);
 		$ojsConfiguration = $this->getConfiguration($request);
-		$configuration = new Configuration($metadata);
+		$configuration = $this->createConfiguration($metadata, $xmlPath);
 		$fileMgr = new PrivateFileManager();
 		$journalId = $request->getContext() ? $request->getContext()->getId() : 1;
 
@@ -1129,67 +1106,64 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
-	 * @param string $epubBinaryString binario del EPUB
+	 * @param string $binaryString content of the generated PDF/EPUB
+	 * @param string $extension 'pdf' or 'epub'
+	 * @param string $mimetype
 	 * @param Publication $publication
 	 * @param Galley $galley
+	 * @param array $source result of PublicationJatsSource::resolve() for the galley locale
 	 * @return SubmissionFile|null
-	 * @brief Crea un nuevo submission file para el EPUB en OJS
+	 * @brief Creates the submission file of a generated galley. Its name is taken from the JATS file name
+	 *  (with the language as suffix for a translation).
 	 */
-	private function _setEpubSubmissionFile(string $epubBinaryString, Publication $publication, Galley $galley)
+	private function _setGalleySubmissionFile(string $binaryString, string $extension, string $mimetype, Publication $publication, Galley $galley, array $source)
 	{
 		$submission = Repo::submission()->get($publication->getData('submissionId'));
-		$request = $this->getRequest();
+		$jatsFile = $source['submissionFile'] ?? null;
+		if (!$submission || !$jatsFile) {
+			return null;
+		}
+
 		// Crear archivo temporal
-		$tmpFile = tempnam(sys_get_temp_dir(), 'jatsParser_epub');
-		file_put_contents($tmpFile, $epubBinaryString);
-		// Obtener directorio de almacenamiento del submission
+		$tmpFile = tempnam(sys_get_temp_dir(), 'jatsParser_' . $extension);
+		file_put_contents($tmpFile, $binaryString);
+
+		// Guardar archivo en el sistema de archivos de OJS
 		$submissionFileRepo = Repo::submissionFile();
 		$submissionDir = $submissionFileRepo->getSubmissionDir($submission->getData('contextId'), $submission->getId());
-		// Guardar archivo en el sistema de archivos de OJS con extensión .epub
 		$fileId = app()->get('file')->add(
 			$tmpFile,
-			$submissionDir . DIRECTORY_SEPARATOR . uniqid() . '.epub'
+			$submissionDir . DIRECTORY_SEPARATOR . uniqid() . '.' . $extension
 		);
-		// Obtener el nombre base a partir del XML
-		$jatsFileId = $publication->getData('jatsParser::fullTextFileId', $galley->getLocale());
-		if (empty($jatsFileId)) {
-			$allJatsFileIds = $publication->getData('jatsParser::fullTextFileId');
-			if (is_array($allJatsFileIds)) {
-				$jatsFileId = $allJatsFileIds[$galley->getLocale()] ?? reset($allJatsFileIds);
-			} elseif (is_numeric($allJatsFileIds)) {
-				$jatsFileId = (int) $allJatsFileIds;
-			}
-		}
-		if (empty($jatsFileId)) {
-			unlink($tmpFile);
-			return null;
-		}
-		$jatsFile = $submissionFileRepo->get($jatsFileId);
-		if (!$jatsFile) {
-			unlink($tmpFile);
-			return null;
-		}
+
+		$suffix = ($source['kind'] ?? null) === PublicationJatsSource::KIND_TRANSLATION ? '-' . $source['lang'] : '';
 		$name = [];
-		foreach ($jatsFile->getData('name') as $locale => $sourceName) {
-			$name[$locale] = pathinfo($sourceName)['filename'] . '.epub';
+		foreach ((array) $jatsFile->getData('name') as $locale => $sourceName) {
+			if (empty($sourceName)) continue;
+			$name[$locale] = pathinfo($sourceName)['filename'] . $suffix . '.' . $extension;
 		}
+		if (empty($name)) {
+			$name[$galley->getLocale()] = 'publication-' . $publication->getId() . $suffix . '.' . $extension;
+		}
+
 		$genreDao = DAORegistry::getDAO('GenreDAO');
+		/** @var GenreDAO $genreDao */
 		$genre = $genreDao->getByKey('SUBMISSION', $submission->getData('contextId'));
-		// Crear el registro SubmissionFile en OJS 3.5
+
 		$submissionFile = $submissionFileRepo->newDataObject();
 		$submissionFile->setAllData([
 			'fileId' => $fileId,
 			'assocType' => Application::ASSOC_TYPE_GALLEY,
 			'assocId' => $galley->getId(),
 			'fileStage' => SubmissionFile::SUBMISSION_FILE_PROOF,
-			'mimetype' => 'application/epub+zip',
+			'mimetype' => $mimetype,
 			'locale' => $galley->getLocale(),
-			'genreId' => $genre->getId(),
+			'genreId' => $genre ? $genre->getId() : $jatsFile->getData('genreId'),
 			'name' => $name,
 			'submissionId' => $submission->getId(),
 		]);
-		$submissionFileId = Repo::submissionFile()->add($submissionFile);
-		$submissionFile = Repo::submissionFile()->get($submissionFileId);
+		$submissionFileId = $submissionFileRepo->add($submissionFile);
+		$submissionFile = $submissionFileRepo->get($submissionFileId);
 		unlink($tmpFile); // Limpiar archivo temporal
 		return $submissionFile;
 	}
@@ -1205,24 +1179,19 @@ class JatsParserPlugin extends GenericPlugin
 		if (!$this->getSetting($contextId, 'convertToPdf')) return false;
 
 		$localePare = $params['jatsParser::pdfGalley'];
-		foreach ($localePare as $localeKey => $createPdf) {
+		$jatsSource = $this->getJatsSource($newPublication);
+		foreach ((array) $localePare as $localeKey => $createPdf) {
 			if (!$this->isCheckboxChecked($createPdf)) continue;
 
-			// Obtener el ID del archivo XML para este idioma
-			$jatsFileId = $newPublication->getData('jatsParser::fullTextFileId', $localeKey);
-			if (empty($jatsFileId) && isset($params['jatsParser::fullTextFileId'][$localeKey])) {
-				$jatsFileId = $params['jatsParser::fullTextFileId'][$localeKey];
-			}
-			if (empty($jatsFileId)) continue;
-
-			$jatsSubmissionFile = Repo::submissionFile()->get($jatsFileId);
-			if (!$jatsSubmissionFile) continue;
+			// XML de este idioma: artículo principal o sub-article de traducción del JATS de la publicación
+			$source = $jatsSource->resolve($localeKey);
+			if (!$source) continue;
 
 			// Parsear y enriquecer el HTML directamente en memoria para compilar el PDF de forma desacoplada
-			$fullTextPdf = $this->buildEnrichedHtml($jatsSubmissionFile, $newPublication, $localeKey, false);
+			$fullTextPdf = $this->buildEnrichedHtml($source, $newPublication, $localeKey, false);
 
 			// Compilar PDF directamente (sin exigir ni tocar el HTML de la base de datos)
-			$pdf = $this->pdfCreation($fullTextPdf, $newPublication, $request, $localeKey, $jatsFileId);
+			$pdf = $this->pdfCreation($fullTextPdf, $newPublication, $request, $localeKey, $source['submissionFile']->getId(), $source['path']);
 
 			// --- Crear o actualizar galerada para PDF ---
 			$pdfGalleyId = $this->createGalley($localeKey, $newPublication, 'plugins.generic.jatsParser.publication.galley.pdf.label');
@@ -1232,7 +1201,7 @@ class JatsParserPlugin extends GenericPlugin
 
 			if ($pdfGalley) {
 				// Crear archivo de sumisión del PDF
-				$pdfSubmissionFile = $this->_setPdfSubmissionFile($pdf, $newPublication, $pdfGalley);
+				$pdfSubmissionFile = $this->_setGalleySubmissionFile($pdf, 'pdf', 'application/pdf', $newPublication, $pdfGalley, $source);
 				if ($pdfSubmissionFile) {
 					Repo::galley()->edit($pdfGalley, [
 						'submissionFileId' => $pdfSubmissionFile->getId(),
@@ -1262,79 +1231,6 @@ class JatsParserPlugin extends GenericPlugin
 		$articleGalley->setLabel(__($translationLabelKey));
 		$articleGalley = Repo::galley()->add($articleGalley);
 		return $articleGalley;
-	}
-
-	/**
-	 * @param string $pdfBinaryString output of the TCPDF, binary string
-	 * @param Publication $publication publication associated with a submission file
-	 * @brief creates a new PDF submission file
-	 */
-	private function _setPdfSubmissionFile(string $pdfBinaryString, Publication $publication, Galley $galley)
-	{
-
-		$submission = Repo::submission()->get($publication->getData('submissionId'));
-
-		$request = $this->getRequest();
-
-		// Create a temporary file
-		$tmpFile = tempnam(sys_get_temp_dir(), 'jatsParser');
-		file_put_contents($tmpFile, $pdfBinaryString);
-
-		// Set main Submission File data
-		$submissionFile = Repo::submissionFile();
-		$submissionDir = $submissionFile->getSubmissionDir($submission->getData('contextId'), $submission->getId());
-
-		$fileId = app()->get('file')->add(
-			$tmpFile,
-			$submissionDir . DIRECTORY_SEPARATOR . uniqid() . '.pdf'
-		);
-
-		$jatsFileId = $publication->getData('jatsParser::fullTextFileId', $galley->getLocale());
-		if (empty($jatsFileId)) {
-			$allJatsFileIds = $publication->getData('jatsParser::fullTextFileId');
-			if (is_array($allJatsFileIds)) {
-				$jatsFileId = $allJatsFileIds[$galley->getLocale()] ?? reset($allJatsFileIds);
-			} elseif (is_numeric($allJatsFileIds)) {
-				$jatsFileId = (int) $allJatsFileIds;
-			}
-		}
-		if (empty($jatsFileId)) {
-			unlink($tmpFile);
-			return null;
-		}
-		$jatsFile = $submissionFile->get($jatsFileId);
-		if (!$jatsFile) {
-			unlink($tmpFile);
-			return null;
-		}
-
-		$name = [];
-		foreach ($jatsFile->getData('name') as $locale => $sourceName) {
-			$name[$locale] = pathinfo($sourceName)['filename'] . '.pdf';
-		}
-
-		$genreDao = DAORegistry::getDAO('GenreDAO');
-		/** @var GenreDAO $genreDao */
-		$genre = $genreDao->getByKey('SUBMISSION', $submission->getData('contextId'));
-
-		$submissionFile = $submissionFile->newDataObject();
-		$submissionFile->setAllData(
-			[
-				'fileId' => $fileId,
-				'assocType' => Application::ASSOC_TYPE_GALLEY,
-				'assocId' => $galley->getId(),
-				'fileStage' => SubmissionFile::SUBMISSION_FILE_PROOF,
-				'mimetype' => 'application/pdf',
-				'locale' => $galley->getLocale(),
-				'genreId' => $genre->getId(),
-				'name' => $name,
-				'submissionId' => $submission->getId(),
-			]
-		);
-		$submissionFileId = Repo::submissionFile()->add($submissionFile);
-		$submissionFile = Repo::submissionFile()->get($submissionFileId);
-		unlink($tmpFile);
-		return $submissionFile;
 	}
 
 	/**
@@ -1454,9 +1350,17 @@ class JatsParserPlugin extends GenericPlugin
 	 */
 	public function getFullTextFromJats(SubmissionFile $submissionFile): HTMLDocument
 	{
-		$fileMgr = new PrivateFileManager();
-		$htmlDocument = new HTMLDocument(new Document($fileMgr->getBasePath() . DIRECTORY_SEPARATOR . $submissionFile->getData('path')));
-		return $htmlDocument;
+		return $this->getFullTextFromJatsPath(PublicationJatsSource::getFilePath($submissionFile));
+	}
+
+	/**
+	 * @param string $xmlPath JATS XML of a single language (see PublicationJatsSource::resolve())
+	 * @return HTMLDocument
+	 * @brief retrieves PHP DOM representation of the article's full-text
+	 */
+	public function getFullTextFromJatsPath(string $xmlPath): HTMLDocument
+	{
+		return new HTMLDocument(new Document($xmlPath));
 	}
 
 	/**
@@ -1473,8 +1377,7 @@ class JatsParserPlugin extends GenericPlugin
 		$submission = $templateMgr->getTemplateVars('article');
 		$fullTexts = $publication->getData('jatsParser::fullText');
 
-		$submissionFileId = 0;
-		$submissionFile = null;
+		$imageOwnerFiles = [];
 
 		$request = $this->getRequest();
 		$html = null;
@@ -1485,9 +1388,8 @@ class JatsParserPlugin extends GenericPlugin
 		if (array_key_exists($currentLocale, $fullTexts) && !empty($fullTexts[$currentLocale])) {
 			$html = $fullTexts[$currentLocale];
 
-			$submissionFileId = $publication->getData('jatsParser::fullTextFileId', $currentLocale);
-			//$submissionFile = Services::get('submissionFile')->get($submissionFileId);
-			$submissionFile = Repo::submissionFile()->get($submissionFileId);
+			// Images are dependent files of the publication JATS (or of the legacy XML of old data)
+			$imageOwnerFiles = $this->getJatsSource($publication)->getSourceFiles();
 			$hasFullTextForLocale = true;
 		} else {
 			$locales = \PKP\facades\Locale::getLocales();
@@ -1510,8 +1412,8 @@ class JatsParserPlugin extends GenericPlugin
 
 		if (is_null($html)) return false;
 
-		if ($submissionFileId && $submissionFile) {
-			$html = $this->_setSupplImgPath($submissionFile, $html, true);
+		foreach ($imageOwnerFiles as $imageOwnerFile) {
+			$html = $this->_setSupplImgPath($imageOwnerFile, $html, true);
 		}
 
 		$templateMgr->assign('fullText', $html);
@@ -1690,21 +1592,21 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
-	 * @return void
-	 * @brief iterate through all submissions and add full-text from  galleys
+	 * @return array{imported: int, skipped: int}
+	 * @brief Iterate through the submissions in production and use their JATS XML galley as the JATS of the
+	 * publication (with its images as dependent files), then save its full text.
+	 *
+	 * Only publications without a JATS of their own are considered; published or scheduled publications are
+	 * skipped because their JATS can not be written (a new version must be created). Only a galley in the
+	 * primary language of the publication can become the main article; translation galleys are skipped.
 	 */
-	public function importGalleys()
+	public function importGalleys(): array
 	{
-
-		//$submissionFileDao = DAORegistry::getDAO('SubmissionFileDAO'); /* @var $submissionFileDao SubmissionFileDAO */
-		$submissionFileDao = Repo::submissionFile()->dao; /* @var $submissionFileDao SubmissionFileDAO */
-
-
 		$request = $this->getRequest();
 		$context = $request->getContext();
 		$user = $request->getUser();
-		$publicationDao = DAORegistry::getDAO('PublicationDAO');
 		$fileManager = new PrivateFileManager();
+		$summary = ['imported' => 0, 'skipped' => 0];
 
 		$submissions = Repo::submission()
 			->getCollector()
@@ -1713,45 +1615,57 @@ class JatsParserPlugin extends GenericPlugin
 			->getMany();
 
 		foreach ($submissions as $submission) {
-			$publication = $submission->getCurrentPublication();
+			$publication = $submission->getLatestPublication();
+			if (!$publication) continue;
 			$galleys = $publication->getData('galleys');
-
 			if (empty($galleys)) continue;
+
+			if (in_array((int) $publication->getData('status'), [PKPSubmission::STATUS_PUBLISHED, PKPSubmission::STATUS_SCHEDULED], true)) {
+				$summary['skipped']++;
+				continue;
+			}
+
+			$jatsSource = new PublicationJatsSource($publication, $submission);
+			if ($jatsSource->hasJats()) continue;
 
 			foreach ($galleys as $galley) {
 				if (!in_array($galley->getFileType(), array("application/xml", "text/xml"))) continue;
-
-				$galleyLocale = $galley->getLocale();
-				$localizedFullTextFileSetting = $publication->getData('jatsParser::fullTextFileId', $galleyLocale);
-				if ($localizedFullTextFileSetting) continue;
+				if (JatsLanguageExtractor::langFromLocale($galley->getLocale()) !== $jatsSource->getPrimaryLang()) {
+					$summary['skipped']++;
+					continue;
+				}
 
 				$submissionFile = $galley->getFile();
 				/** @var $submissionFile SubmissionFile */
-				$document = new Document($fileManager->getBasePath() . DIRECTORY_SEPARATOR . $submissionFile->getData('path'));
+				if (!$submissionFile) continue;
+				$galleyPath = PublicationJatsSource::getFilePath($submissionFile);
+				$document = new Document($galleyPath);
 				if (empty($document->getArticleSections())) continue;
 
-				// Copy galley as a production ready submission file
-				$submissionDir = Repo::submissionFile()->getSubmissionDir($request->getContext()->getId(), $submission->getId());
-				$fileId = app()->get('file')->add(
-					$fileManager->getBasePath() . DIRECTORY_SEPARATOR . $submissionFile->getData('path'),
-					$submissionDir . '/' . uniqid() . '.xml'
-				);
-
-				$newSubmissionFile = $submissionFileDao->newDataObject();
-				$newSubmissionFile->setAllData(
-					[
-						'fileId' => $fileId,
-						'uploaderUserId' => $user->getId(),
-						'fileStage' => SubmissionFile::SUBMISSION_FILE_PRODUCTION_READY,
-						'submissionId' => $submission->getId(),
-						'genreId' => $submissionFile->getData('genreId'),
-						'name' => $submissionFile->getData('name'),
-					],
-				);
-				$newSubmissionFileId = Repo::submissionFile()->add($newSubmissionFile);
-				$newSubmissionFile = Repo::submissionFile()->get($newSubmissionFileId);
+				// Copy the galley as the JATS of the publication
+				$tmpFile = tempnam(sys_get_temp_dir(), 'jatsParser_import');
+				copy($galleyPath, $tmpFile);
+				try {
+					$jatsFile = Repo::jats()->addJatsFile(
+						$tmpFile,
+						$submissionFile->getLocalizedData('name') ?: basename($galleyPath),
+						$publication->getId(),
+						$submission->getId(),
+						SubmissionFile::SUBMISSION_FILE_JATS,
+						['genreId' => $submissionFile->getData('genreId')]
+					);
+				} catch (\Throwable $e) {
+					error_log('JATSParser importGalleys: ' . $e->getMessage());
+					$summary['skipped']++;
+					continue;
+				} finally {
+					@unlink($tmpFile);
+				}
+				$newSubmissionFile = $jatsFile->submissionFile;
+				if (!$newSubmissionFile) continue;
 
 				// copy and attach dependent files, only images are supported
+				$submissionDir = Repo::submissionFile()->getSubmissionDir($context->getId(), $submission->getId());
 				$assocFiles = Repo::submissionFile()->getCollector()
 					->filterBySubmissionIds([$submission->getId()])
 					->filterByFileStages([SubmissionFile::SUBMISSION_FILE_DEPENDENT])
@@ -1769,7 +1683,7 @@ class JatsParserPlugin extends GenericPlugin
 							$submissionDir . '/' . uniqid() . '.' . $fileManager->parseFileExtension($assocFile->getData('path'))
 						);
 
-						$assocSubmissionFile = $submissionFileDao->newDataObject();
+						$assocSubmissionFile = Repo::submissionFile()->newDataObject();
 						$assocSubmissionFile->setAllData([
 							'fileId' => $newAssocFileId,
 							'assocId' => $newSubmissionFile->getId(),
@@ -1788,13 +1702,22 @@ class JatsParserPlugin extends GenericPlugin
 					}
 				}
 
-				$htmlDocument = new HTMLDocument($document);
-				$htmlString = $htmlDocument->saveAsHTML();
-				$publication->setData('jatsParser::fullTextFileId', $newSubmissionFile->getId(), $galleyLocale);
-				$publication->setData('jatsParser::fullText', $htmlString, $galleyLocale);
-				$publicationDao->updateObject($publication);
+				// Save the full text of the primary language from the new JATS
+				$publication = Repo::publication()->get($publication->getId());
+				$source = (new PublicationJatsSource($publication, $submission))->resolve($galley->getLocale());
+				if ($source) {
+					$htmlString = $this->getFullTextFromJatsPath($source['path'])->saveAsHTML();
+					Repo::publication()->edit($publication, [
+						'jatsParser::fullText' => array_merge((array) $publication->getData('jatsParser::fullText'), [$galley->getLocale() => $htmlString]),
+						'jatsParser::fullTextJatsHash' => array_merge((array) $publication->getData('jatsParser::fullTextJatsHash'), [$galley->getLocale() => $source['hash']]),
+					]);
+				}
+				$summary['imported']++;
+				break; // a publication has a single JATS
 			}
 		}
+
+		return $summary;
 	}
 
 	/**
@@ -1824,27 +1747,26 @@ class JatsParserPlugin extends GenericPlugin
 
 		if (!$publication) return;
 
-		$submissionFileIds = array_unique($publication->getData('jatsParser::fullTextFileId') ?? []);
-		if (empty($submissionFileIds)) return;
-
-		$submissionFiles = [];
-		foreach ($submissionFileIds as $submissionFileId) {
-			$submissionFile = Repo::submissionFile()->get($submissionFileId);
-			if ($submissionFile) {
-				$submissionFiles[] = $submissionFile;
+		$options = [];
+		$jatsSource = $this->getJatsSource($publication);
+		if ($jatsSource->hasJats()) {
+			// The reference list lives in the main article of the publication JATS
+			if (!$jatsSource->getExtractor()) return;
+			$options[] = [
+				'value' => self::REFERENCES_FROM_PUBLICATION_JATS,
+				'label' => __('plugins.generic.jatsParser.publication.jats.references.publicationJats'),
+			];
+		} else {
+			// Legacy data: production ready XML files referenced by jatsParser::fullTextFileId
+			foreach ($jatsSource->getSourceFiles() as $submissionFile) {
+				$options[] = [
+					'value' => $submissionFile->getId(),
+					'label' => $submissionFile->getLocalizedData('name'),
+				];
 			}
 		}
 
-
-		if (empty($submissionFiles)) return;
-
-		$options = [];
-		foreach ($submissionFiles as $submissionFile) {
-			$options[] = [
-				'value' => $submissionFile->getId(),
-				'label' => $submissionFile->getLocalizedData('name'),
-			];
-		}
+		if (empty($options)) return;
 
 		$options[] = [
 			'value' => null,
@@ -1861,36 +1783,24 @@ class JatsParserPlugin extends GenericPlugin
 	}
 
 	/**
-	 * @param Publication $publication
-	 * @param string $locale
+	 * @param string $jatsFilePath JATS XML of a single language (see PublicationJatsSource::resolve())
 	 * @param string $htmlString
 	 * @return string
 	 * @brief set footnotes for PDF galley
 	 */
-	private function _setFootnotes(Publication $publication, string $locale, string $htmlString): string
+	private function _setFootnotes(string $jatsFilePath, string $htmlString): string
 	{
-
-		// Get the JATS file ID for this locale
-		$jatsFileId = $publication->getData('jatsParser::fullTextFileId', $locale);
-		if (!$jatsFileId) return $htmlString;
-
-		//$submissionFile = Services::get('submissionFile')->get($jatsFileId);
-		$submissionFile = Repo::submissionFile()->get($jatsFileId);
-
-		if (!$submissionFile) return $htmlString;
-
-		// Get the path to the JATS XML file
-		$fileMgr = new PrivateFileManager();
-		$jatsFilePath = $fileMgr->getBasePath() . DIRECTORY_SEPARATOR . $submissionFile->getData('path');
+		if (!is_readable($jatsFilePath)) return $htmlString;
 
 		// Load the JATS XML document
 		$dom = new DOMDocument();
 		$dom->load($jatsFilePath);
 		$xpath = new DOMXPath($dom);
 
-		// Get all footnotes from the fn-group in the back section
+		// Get all footnotes from the fn-group in the back section of the article (the per-language XML
+		// has no sub-articles, so these are the footnotes of this language only)
 		$footnotes = [];
-		$fnGroups = $xpath->query('//back/fn-group/fn');
+		$fnGroups = $xpath->query('/article/back/fn-group/fn');
 
 		if ($fnGroups->length === 0) {
 			return $htmlString; // No footnotes found

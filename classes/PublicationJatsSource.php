@@ -212,11 +212,12 @@ class PublicationJatsSource
 	}
 
 	/**
-	 * SubmissionFiles whose dependent files (images) can be shown with the full text of this publication.
+	 * SubmissionFiles the full text of this publication comes from, i.e. the owners of the dependent images:
+	 * the publication JATS or, for old data without JATS, the legacy production ready XML files.
 	 *
 	 * @return SubmissionFile[]
 	 */
-	public function getImageOwnerFiles(): array
+	public function getSourceFiles(): array
 	{
 		if ($this->hasJats()) {
 			return [$this->jatsFile];
