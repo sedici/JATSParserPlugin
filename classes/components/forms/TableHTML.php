@@ -3,8 +3,10 @@
 use JATSParser\Body\Document as JATSDocument;
 use JATSParser\HTML\Reference as HTMLReference;
 use PKP\components\forms\Processors\ReferencesProcessor;
+use APP\plugins\generic\jatsParser\CitationTableData;
 
 require_once __DIR__ . '/../../Processors/ReferencesProcessor.php';
+require_once __DIR__ . '/../../CitationTableData.php';
 require_once __dir__ . '/CitationStyles/CslCitationTable.php';
 
 class TableHTML {
@@ -50,7 +52,8 @@ class TableHTML {
     private $locale_key;
     
     /**
-     * Previously stored config of custom citations from DB (structure: ['fileId' => [...xrefId => text...]] ).
+     * Previously stored custom citations of this locale from DB: {xrefId: text}
+     * (the old structure ['fileId' => [path => [xrefId => text]]] is still accepted, see CitationTableData).
      */
     private $dbCitationsData;
     
@@ -90,6 +93,11 @@ class TableHTML {
     private $resolvedCitationsMap = null;
     private static $resolvedCitationsCache = [];
 
+    /**
+     * @param string $absoluteXmlPath JATS XML of a single language (extracted from the publication JATS)
+     * @param mixed $customCitationData saved jatsParser::citationTableData of the locale
+     * @param mixed $selectedFileId unused, kept for backwards compatibility of the signature
+     */
     public function __construct(String $citationStyle, ?String $absoluteXmlPath, $customCitationData, $publication, String $locale_key, ?string $humanXmlFileName = null, $selectedFileId = null)
     {
         $this->locale_key = $locale_key;
@@ -156,42 +164,14 @@ class TableHTML {
     }
 
     /**
-     * Gets the saved citations map specifically for the current XML file.
-     * Checks match by submissionFileId, or by exact path/basename.
+     * Gets the saved citations map (xrefId => text) of this locale.
+     * The XML is always the JATS of the publication for that locale, so there is no file key to match;
+     * data saved in the old path-keyed format is read from its first entry.
      *
      * @return array
      */
     private function getCurrentXmlSavedCitations(): array {
-        if (empty($this->dbCitationsData['fileId']) || !is_array($this->dbCitationsData['fileId'])) {
-            return [];
-        }
-
-        // 1. Direct match by absolute path or basename
-        foreach ($this->dbCitationsData['fileId'] as $savedPath => $citations) {
-            if ($savedPath === $this->absoluteXmlPath || basename($savedPath) === basename($this->absoluteXmlPath)) {
-                return is_array($citations) ? $citations : [];
-            }
-        }
-
-        // 2. If saved by submissionFileId or if current file matches by submissionFileId
-        if (!empty($this->selectedFileId)) {
-            if (isset($this->dbCitationsData['fileId'][$this->selectedFileId]) && is_array($this->dbCitationsData['fileId'][$this->selectedFileId])) {
-                return $this->dbCitationsData['fileId'][$this->selectedFileId];
-            }
-            if (!empty($this->dbCitationsData['submissionFileId']) && (int)$this->dbCitationsData['submissionFileId'] === (int)$this->selectedFileId) {
-                // The single saved fileId entry belongs to this submissionFileId
-                $firstKey = key($this->dbCitationsData['fileId']);
-                return is_array($this->dbCitationsData['fileId'][$firstKey]) ? $this->dbCitationsData['fileId'][$firstKey] : [];
-            }
-        }
-
-        // 3. If there is only one file configured in the DB setting for this publication, use it as fallback
-        if (count($this->dbCitationsData['fileId']) === 1) {
-            $firstKey = key($this->dbCitationsData['fileId']);
-            return is_array($this->dbCitationsData['fileId'][$firstKey]) ? $this->dbCitationsData['fileId'][$firstKey] : [];
-        }
-
-        return [];
+        return CitationTableData::normalize($this->dbCitationsData);
     }
 
     // Merge xrefs (bibr, tables&figs) to get the final array

@@ -4,11 +4,6 @@
         let form = document.getElementById('citationFormAll');
         if (!form) return null;
 
-        let xmlFilePath = form.querySelector('input[name="xmlFilePath"]')?.value || '';
-        let citationStyleName = form.querySelector('input[name="citationStyleName"]')?.value || 'apa';
-        let publicationId = form.querySelector('input[name="publicationId"]')?.value || '';
-        let localeKey = form.querySelector('input[name="locale_key"]')?.value || 'es';
-
         let citationsMap = {};
         form.querySelectorAll('.citation-select').forEach(function (select) {
             let xrefId = select.id.replace('citationStyle_', '');
@@ -20,14 +15,8 @@
             citationsMap[xrefId] = val;
         });
 
-        return JSON.stringify({
-            citationStyleName: citationStyleName,
-            publicationId: publicationId,
-            locale_key: localeKey,
-            fileId: {
-                [xmlFilePath]: citationsMap
-            }
-        });
+        // Stored per locale as a flat map {xrefId: text}; the XML is always the JATS of the publication
+        return JSON.stringify(citationsMap);
     }
 
     // Function to save citations directly to the database via OJS REST API
