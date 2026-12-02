@@ -126,7 +126,7 @@ msgid "plugins.generic.jatsParser.style.custom"
 msgstr "Otros formatos de estilo de citación"
 
 msgid "plugins.generic.jatsParser.style.description"
-msgstr "El formato de estilo para las referencias procesadas por el plugin. Para otros estilos, visita <a target="_blank" href="https://github.com/citation-style-language/styles\">el repositorio CSL</a> para ver si está soportado."
+msgstr "El formato de estilo para las referencias procesadas por el plugin. Para otros estilos, visita <a target=\"_blank\" href=\"https://github.com/citation-style-language/styles\">el repositorio CSL</a> para ver si está soportado."
 
 msgid "plugins.generic.jatsParser.style.label"
 msgstr "Por ejemplo: american-medical-association"
@@ -300,7 +300,7 @@ msgid "plugins.generic.jatsParser.settings.cslDateFormat"
 msgstr "Formato de fecha (CSL)"
 
 msgid "plugins.generic.jatsParser.settings.cslDateFormat.description"
-msgstr "Especifique el formato de fecha que desea para las referencias bibliográficas (ej. d \de F \de Y para mostrar 24 de enero de 2026). Si se deja en blanco, se utilizará por defecto Y-m-d."
+msgstr "Especifique el formato de fecha que desea para las referencias bibliográficas (ej. d \\de F \\de Y para mostrar 24 de enero de 2026). Si se deja en blanco, se utilizará por defecto Y-m-d."
 
 msgid "plugins.generic.jatsParser.settings.cslDateFormat.tokens"
 msgstr "<strong>Tokens disponibles:</strong><br/><ul><li><strong>d</strong>: Día con cero inicial (01-31)</li><li><strong>j</strong>: Día sin cero inicial (1-31)</li><li><strong>m</strong>: Mes con cero inicial (01-12)</li><li><strong>n</strong>: Mes sin cero inicial (1-12)</li><li><strong>M</strong>: Nombre corto del mes (ene, feb)</li><li><strong>F</strong>: Nombre completo del mes (enero, febrero)</li><li><strong>Y</strong>: Año (2025)</li></ul>"

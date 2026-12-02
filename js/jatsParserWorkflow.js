@@ -43,9 +43,6 @@
 			isLoading: true,
 			formConfig: null,
 			errorMessage: '',
-			targetDeleteLocale: null,
-			targetDeleteLocaleName: '',
-			showDeleteModal: false,
 			isDeleting: false,
 		};
 	},
@@ -65,27 +62,6 @@
 
 			<div v-else-if="formConfig">
 				<pkp-form v-bind="formConfig" @set="setForm" @success="onFormSuccess" />
-			</div>
-
-			<!-- Modal nativo de confirmación para eliminar HTML -->
-			<div v-if="showDeleteModal" class="citation-modal" style="display: block;">
-				<div class="citation-modal-content" style="max-width: 500px; margin: 10% auto; background: #fff; border-radius: 4px; padding: 24px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); border: 1px solid rgba(0,0,0,0.15); position: relative;">
-					<span class="citation-modal-close" @click="closeDeleteModal" style="position: absolute; right: 18px; top: 14px; font-size: 24px; color: #888; cursor: pointer; line-height: 1;">&times;</span>
-					<h2 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; font-weight: 700; color: #222;">
-						{{ t('deleteConfirmTitle') }}
-					</h2>
-					<p style="margin-bottom: 12px; font-size: 0.9rem; line-height: 1.45; color: #444;">
-						{{ t('deleteConfirmText') }} <span v-if="targetDeleteLocaleName">({{ targetDeleteLocaleName }})</span>
-					</p>
-					<div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e5e5;">
-						<button type="button" class="pkpButton" @click="closeDeleteModal">
-							{{ t('cancel') }}
-						</button>
-						<button type="button" class="pkpButton pkpButton--isWarnable" :disabled="isDeleting" @click="confirmDeleteHtml">
-							{{ t('deleteBtn') }}
-						</button>
-					</div>
-				</div>
 			</div>
 		</div>
 	`,
@@ -164,31 +140,51 @@
 			window.location.reload();
 		},
 
+		/** Errors are shown as OJS notifications, like the rest of the workflow */
+		notifyError(message) {
+			const text = this.t('error') + (message ? ': ' + message : '');
+			if (window.pkp && window.pkp.eventBus) {
+				window.pkp.eventBus.$emit('notify', text, 'warning');
+			}
+		},
+
+		/** Confirm the deletion of the HTML of a language with the OJS dialog */
 		openDeleteModal(locale, localeName) {
-			this.targetDeleteLocale = locale;
-			this.targetDeleteLocaleName = localeName;
-			this.showDeleteModal = true;
+			const self = this;
+			const {useModal} = pkp.modules.useModal;
+			useModal().openDialog({
+				name: 'jatsParserDeleteHtml',
+				title: this.t('deleteConfirmTitle'),
+				message: this.t('deleteConfirmText') + (localeName ? ' (' + localeName + ')' : ''),
+				modalStyle: 'negative',
+				actions: [
+					{
+						label: this.t('deleteBtn'),
+						isWarnable: true,
+						callback: function (close) {
+							close();
+							self.deleteHtml(locale);
+						},
+					},
+					{
+						label: this.t('cancel'),
+						callback: function (close) {
+							close();
+						},
+					},
+				],
+			});
 		},
 
-		closeDeleteModal() {
-			this.showDeleteModal = false;
-			this.targetDeleteLocale = null;
-			this.targetDeleteLocaleName = '';
-			this.isDeleting = false;
-		},
-
-		async confirmDeleteHtml() {
+		async deleteHtml(locale) {
 			if (this.isDeleting) return;
-			this.isDeleting = true;
 
-			const locale = this.targetDeleteLocale;
 			const apiUrl = window.jatsPublicationApiUrl || (this.formConfig && this.formConfig.action);
-
 			if (!apiUrl || !locale) {
-				alert(this.t('error') + ': Target locale or API URL is missing.');
-				this.closeDeleteModal();
+				this.notifyError('');
 				return;
 			}
+			this.isDeleting = true;
 
 			const payload = {
 				'jatsParser::deleteHtml': {
@@ -211,11 +207,11 @@
 				if (window.pkp && window.pkp.eventBus) {
 					window.pkp.eventBus.$emit('notify', this.t('deletedSuccess'), 'success');
 				}
-				this.closeDeleteModal();
 				// Reload form configuration
 				await this.loadFormConfig();
 			} catch (err) {
-				alert(this.t('error') + (err.message ? ': ' + err.message : ''));
+				this.notifyError(err.message);
+			} finally {
 				this.isDeleting = false;
 			}
 		},

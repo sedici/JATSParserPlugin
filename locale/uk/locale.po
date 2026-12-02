@@ -125,8 +125,6 @@ msgstr "Таблиця призначення"
 msgid "plugins.generic.jatsParser.file.not.found"
 msgstr "Бракує файлів для вибраного шаблону"
 
-msgid "plugins.generic.jatsParser.file.not.found"
-msgstr "Відсутні файли для вибраного шаблону"
 
 msgid "plugins.generic.jatsParser.template.config"
 msgstr "Налаштування шаблону"

@@ -134,9 +134,6 @@ msgstr "No citations were found in the article."
 msgid "plugins.generic.jatsParser.citationtable.titlecontext"
 msgstr "Context"
 
-msgid "plugins.generic.jatsParser.citationtable.titlecontext"
-msgstr "Contexto"
-
 msgid "plugins.generic.jatsParser.citationtable.titlereferences"
 msgstr "References"
 
@@ -197,7 +194,7 @@ msgstr "Right margin"
 msgid "plugins.generic.jatsParser.empty.template"
 msgstr "No template selected"
 
-msgig "plugins.generic.jatsParser.pdf.config.button"
+msgid "plugins.generic.jatsParser.pdf.config.button"
 msgstr "PDF Templates Configuration"
 
 msgid "plugins.generic.jatsParser.pdf.settings.button"
@@ -277,6 +274,7 @@ msgstr "Reset all"
 
 msgid "plugins.generic.jatsParser.pdf.parts_table.reset_all_confirm"
 msgstr "Are you sure you want to remove all template modifications? This action is irreversible."
+
 msgid "plugins.generic.jatsParser.settings.cslDateFormat"
 msgstr "CSL Date Format"
 

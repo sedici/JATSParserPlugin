@@ -165,6 +165,52 @@ class JatsParserPlugin extends GenericPlugin
 			parent::getActions($request, $verb)
 		);
 	}
+
+	/**
+	 * Show the PDF template parts page with the OJS backend styles and scripts, so the reset
+	 * actions are confirmed with the OJS dialog (templates/pdfPartsLayout.tpl).
+	 */
+	protected function displayPartsForm($form, $request): void
+	{
+		$templateMgr = TemplateManager::getManager($request);
+		$templateMgr->registerPlugin('function', 'plugin_url', [$this, 'smartyPluginUrl']);
+		$templateMgr->assign('jatsParserPlugin', $this);
+		$templateMgr->assign([
+			'pageTitle' => __('plugins.generic.jatsParser.pdf.settings.tab'),
+			'pdfPartsLayout' => $this->getTemplateResource('pdfPartsLayout.tpl'),
+		]);
+		// The page is served by a component request, where OJS does not load its backend scripts:
+		// load the ones the OJS dialog needs (TemplateManager::setupBackendPage needs a page request)
+		$baseUrl = $request->getBaseUrl();
+		$min = \PKP\config\Config::getVar('general', 'enable_minified') ? '.min' : '';
+		$core = ['priority' => TemplateManager::STYLE_SEQUENCE_CORE, 'contexts' => 'backend'];
+		$templateMgr->addJavaScript('jquery', $baseUrl . '/js/build/jquery/jquery' . $min . '.js', $core);
+		$templateMgr->addJavaScript('jqueryUI', $baseUrl . '/js/build/jquery-ui/jquery-ui' . $min . '.js', $core);
+		$templateMgr->addJavaScript(
+			'i18n_keys',
+			$request->getDispatcher()->url($request, Application::ROUTE_API, $request->getContext()->getPath(), '_i18n/ui.js?hash=' . FacadesLocale::getUITranslator()->getCacheHash()),
+			$core
+		);
+		$templateMgr->registerJSLibraryData();
+		$templateMgr->registerJSLibrary();
+		$templateMgr->addStyleSheet('build', $baseUrl . '/styles/build.css', $core);
+		$templateMgr->setState(['menu' => []]);
+
+		$templateMgr->addJavaScript(
+			'jatsParserPartsConfig',
+			'window.jatsParserPartsConfig = ' . json_encode(['cancel' => __('common.cancel')]) . ';',
+			['inline' => true, 'contexts' => ['backend']]
+		);
+		$file = __DIR__ . '/js/pdfPartsConfirm.js';
+		$templateMgr->addJavaScript(
+			'jatsParserPartsConfirm',
+			$request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/pdfPartsConfirm.js?v=' . @filemtime($file),
+			['contexts' => ['backend'], 'priority' => TemplateManager::STYLE_SEQUENCE_LAST]
+		);
+
+		$form->display($request);
+	}
+
 	/**
 	 * @copydoc Plugin::manage()
 	 */
@@ -214,43 +260,37 @@ class JatsParserPlugin extends GenericPlugin
 					}
 				}
 
-				$templateMgr = TemplateManager::getManager($request);
-				$templateMgr->registerPlugin('function', 'plugin_url', [$this, 'smartyPluginUrl']);
-				$templateMgr->assign('jatsParserPlugin', $this);
-
-				$form->display($request);
+				$this->displayPartsForm($form, $request);
 
 				return true;
 			case 'resetPart':
 				$context = $request->getContext();
 				$form = new JatsParserPartsForm($this, $context->getId());
 
-				$part = $request->getUserVar('partName');
-				$template = $request->getUserVar('template');
-				$fileManager = new PrivateFileManager();
-				$path = $fileManager->getBasePath() . "/journals/" . $context->getId() . "/jatsParser_templates/$template/";
+				// Deletes a file: only from the confirmation dialog (POST with the CSRF token)
+				if ($request->isPost() && $request->checkCSRF()) {
+					$fileName = basename((string) $request->getUserVar('partName'));
+					$template = basename((string) $request->getUserVar('template'));
+					$fileManager = new PrivateFileManager();
+					$targetPath = $fileManager->getBasePath() . "/journals/" . $context->getId() . "/jatsParser_templates/$template/" . $fileName;
+					if ($fileName !== '' && $template !== '' && is_file($targetPath)) {
+						unlink($targetPath);
+					}
+				}
 
-				$fileName = basename((string) $part);
-				$targetPath = $path . $fileName;
-				
-				unlink($targetPath);
-
-				$templateMgr = TemplateManager::getManager($request);
-				$templateMgr->registerPlugin('function', 'plugin_url', [$this, 'smartyPluginUrl']);
-				$templateMgr->assign('jatsParserPlugin', $this);
-
-				$form->display($request);
+				$this->displayPartsForm($form, $request);
 
 				return true;
 			case 'resetAllParts':
 				$context = $request->getContext();
 				$form = new JatsParserPartsForm($this, $context->getId());
 
-				$template = $request->getUserVar('template');
+				// Deletes files: only from the confirmation dialog (POST with the CSRF token)
+				$template = basename((string) $request->getUserVar('template'));
 				$fileManager = new PrivateFileManager();
 				$path = $fileManager->getBasePath() . "/journals/" . $context->getId() . "/jatsParser_templates/$template/";
 
-				if (is_dir($path)) {
+				if ($request->isPost() && $request->checkCSRF() && $template !== '' && is_dir($path)) {
 					$files = array_diff(scandir($path), array('.', '..'));
 					foreach ($files as $file) {
 						if (is_file("$path/$file")) {
@@ -259,11 +299,7 @@ class JatsParserPlugin extends GenericPlugin
 					}
 				}
 
-				$templateMgr = TemplateManager::getManager($request);
-				$templateMgr->registerPlugin('function', 'plugin_url', [$this, 'smartyPluginUrl']);
-				$templateMgr->assign('jatsParserPlugin', $this);
-
-				$form->display($request);
+				$this->displayPartsForm($form, $request);
 
 				return true;
 			case 'downloadCurrentTemplate':
