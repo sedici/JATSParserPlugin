@@ -18,10 +18,10 @@ msgid "plugins.generic.jatsParser.description"
 msgstr "The plugin transforms JATS XML into HTML and PDF for viewing on the journal's front-end"
 
 msgid "plugins.generic.jatsParser.article.fulltext.availableLocale"
-msgstr "Full-text of the article is available for this locale:"
+msgstr "Full-text of the article is available in this language:"
 
 msgid "plugins.generic.jatsParser.article.fulltext.availableLocales"
-msgstr "Full-text of the article is available for these locales:"
+msgstr "Full-text of the article is available in these languages:"
 
 msgid "plugins.generic.jatsParser.workflow.settings"
 msgstr "JATS Parser Settings"
@@ -288,7 +288,7 @@ msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml"
 msgstr "1. Source XML (publication JATS)"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml.description"
-msgstr "JATSParser reads the JATS of the publication (JATS tab): the main article for the primary language and each translation sub-article for its language."
+msgstr "JATSParser reads the JATS of the publication (JATS XML tab): the main article for the primary language and each translation sub-article for its language."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.citations"
 msgstr "2. Citation Assignment"
@@ -402,7 +402,7 @@ msgid "plugins.generic.jatsParser.publication.jats.source.notAvailable"
 msgstr "Not available"
 
 msgid "plugins.generic.jatsParser.publication.jats.source.noJats"
-msgstr "The publication has no JATS yet. Upload or generate it (for example, by converting the DOCX) in the JATS tab of the publication and come back to this tab."
+msgstr "The publication has no JATS yet. Upload or generate it (for example, by converting the DOCX) in the JATS XML tab of the publication and come back to this tab."
 
 msgid "plugins.generic.jatsParser.publication.jats.source.legacyNotice"
 msgstr "The publication has no JATS: the production XML files previously chosen for each language are used (data from an earlier version of the plugin). Once the publication has a JATS, it will be used instead."
@@ -433,3 +433,6 @@ msgstr "This language is no longer in the publication JATS (no main article nor 
 
 msgid "plugins.generic.jatsParser.publication.jats.references.publicationJats"
 msgstr "Publication JATS (reference list of the main article)"
+
+msgid "plugins.generic.jatsParser.pdf.template.UNLP"
+msgstr "UNLP (National University of La Plata)"

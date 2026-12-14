@@ -22,7 +22,8 @@
 						name="selectedTemplate" 
 						value=$templateItem.id|escape 
 						checked=$checkedValue 
-						label=$templateItem.title|escape}
+						label=$templateItem.title|escape
+						translate=$templateItem.translate}
 			{/foreach}
 		{/fbvFormSection}
 	{/fbvFormArea}

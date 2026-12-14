@@ -532,7 +532,8 @@ class JatsParserPlugin extends GenericPlugin
 		$templatesDir = [];
 		$templatesDir[] = [
 			'id' => 'plugins.generic.jatsParser.pdf.empty.template',
-			'title' => 'plugins.generic.jatsParser.pdf.empty.template'
+			'title' => 'plugins.generic.jatsParser.pdf.empty.template',
+			'translate' => true,
 		];
 
 		$fileManager = new PrivateFileManager();
@@ -543,9 +544,13 @@ class JatsParserPlugin extends GenericPlugin
 			if ($item != '.' && $item != '..') { # Excluyo . y ..
 				if (is_dir($path . '/' . $item)) {
 					if (PDFCreationService::checkTemplateIntegrity($item, $this, $fileManager, $journalId)) {
+						// Name of the template: plugins.generic.jatsParser.pdf.template.<folder>, or the folder name
+						$titleKey = 'plugins.generic.jatsParser.pdf.template.' . $item;
+						$hasTitle = __($titleKey) !== '##' . $titleKey . '##';
 						$templatesDir[] = [
 							'id' => $item,
-							'title' => $item,
+							'title' => $hasTitle ? $titleKey : $item,
+							'translate' => $hasTitle,
 						];
 					}
 				}
