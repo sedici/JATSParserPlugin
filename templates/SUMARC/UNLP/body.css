@@ -149,3 +149,17 @@ blockquote cite {
   display: block;
   margin-top: 12px;
 }
+/* Fórmulas: mPDF no compone TeX ni MathML; se muestra el código TeX (o el MathML como texto lineal) */
+.disp-formula {
+  margin: 3mm 0;
+  text-align: center;
+}
+
+.formula-label {
+  padding-left: 4mm;
+}
+
+.formula-tex {
+  font-family: monospace;
+  font-size: 9pt;
+}

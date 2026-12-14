@@ -208,3 +208,25 @@ body:has(.jatsParser__article-fulltext--has-content) section.item.references,
 	border-radius: 2px;
 	transition: background-color 0.5s ease;
 }
+
+/* Formulas (typeset by MathJax on the article page) */
+.jatsParser__article-fulltext .disp-formula {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 1em;
+	margin: 1.2em 0;
+	overflow-x: auto;
+}
+
+.jatsParser__article-fulltext .disp-formula .formula-tex,
+.jatsParser__article-fulltext .disp-formula > math,
+.jatsParser__article-fulltext .disp-formula > mjx-container {
+	flex: 1 1 auto;
+	text-align: center;
+}
+
+.jatsParser__article-fulltext .disp-formula .formula-label {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}

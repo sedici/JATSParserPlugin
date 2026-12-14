@@ -1029,6 +1029,11 @@ class JatsParserPlugin extends GenericPlugin
 	public const DEFAULT_CITATION_STYLE = 'apa';
 
 	/**
+	 * MathJax build that typesets the TeX and MathML formulas of the full text on the article page
+	 */
+	public const MATHJAX_URL = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+
+	/**
 	 * Value of the "jatsParser::references" option that means "the JATS of the publication"
 	 */
 	public const REFERENCES_FROM_PUBLICATION_JATS = 'publicationJats';
@@ -1461,6 +1466,10 @@ class JatsParserPlugin extends GenericPlugin
 		// Provide the plugin base URL so the template can load plugin assets
 		$baseUrl = $request->getBaseUrl() . '/' . $this->getPluginPath();
 		$templateMgr->assign('jatsParserPluginUrl', $baseUrl);
+		$templateMgr->assign([
+			'jatsParserHasFormulas' => $hasFullTextForLocale && strpos($html, \JATSParser\HTML\Formula::WRAPPER_CLASS) !== false,
+			'jatsParserMathJaxUrl' => self::MATHJAX_URL,
+		]);
 		$output .= $templateMgr->fetch($this->getTemplateResource('articleMainView.tpl'));
 		return false;
 	}
