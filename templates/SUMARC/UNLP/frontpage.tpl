@@ -59,9 +59,11 @@
                                 </tr>
                                 <tr>
                                     <td class="frontpage-journal-info-line">
-                                        {if isset($translations.$locale_key.received)}{call name="getMetadata" pre="{$translations.$locale_key.received}: " search={$date_submitted}}{/if}
-                                        {if isset($translations.$locale_key.accepted)}{call name="getMetadata" pre=" - {$translations.$locale_key.accepted}: " search={$date_accepted}}{/if}
-                                        {if isset($translations.$locale_key.published)}{call name="getMetadata" pre=" - {$translations.$locale_key.published}: " search={$date_published}}{/if}
+                                        {* Each date only if it exists; the separator only between dates *}
+                                        {assign var="dateSeparator" value=""}
+                                        {if isset($translations.$locale_key.received) && $date_submitted}{call name="getMetadata" pre="{$translations.$locale_key.received}: " search={$date_submitted}}{assign var="dateSeparator" value=" - "}{/if}
+                                        {if isset($translations.$locale_key.accepted) && $date_accepted}{call name="getMetadata" pre="{$dateSeparator}{$translations.$locale_key.accepted}: " search={$date_accepted}}{assign var="dateSeparator" value=" - "}{/if}
+                                        {if isset($translations.$locale_key.published) && $date_published}{call name="getMetadata" pre="{$dateSeparator}{$translations.$locale_key.published}: " search={$date_published}}{/if}
                                     </td>
                                 </tr>
                             </table>

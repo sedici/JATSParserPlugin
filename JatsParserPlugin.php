@@ -421,23 +421,15 @@ class JatsParserPlugin extends GenericPlugin
 			->filterBySubmissionIds([$submission->getId()])
 			->getMany();
 
+		// Accepted: the latest acceptance decision ("Accept" after review, or "Accept and skip review").
+		// Without one (e.g. QuickSubmit) the date is left out.
 		$acceptedDate = null;
-
 		foreach ($decisions as $decision) {
-			if ($decision->getData('stageId') === WORKFLOW_STAGE_ID_EXTERNAL_REVIEW && $decision->getData('decision') === Decision::ACCEPT) {
-				$acceptedDate = $decision->getData('dateDecided'); // Get accepted date of accepted revision stage
-				break;
+			if (!in_array((int) $decision->getData('decision'), [Decision::ACCEPT, Decision::SKIP_EXTERNAL_REVIEW], true)) continue;
+			$dateDecided = $decision->getData('dateDecided');
+			if ($dateDecided && (!$acceptedDate || strtotime($dateDecided) > strtotime($acceptedDate))) {
+				$acceptedDate = $dateDecided;
 			}
-
-			if ($decision->getData('stageId') === WORKFLOW_STAGE_ID_EXTERNAL_REVIEW && $decision->getData('decision') === Decision::DECLINE) {
-				$acceptedDate = $decision->getData('dateDecided');
-				break; // Get accepted date of rejected revision stage
-			}
-		}
-
-		//Obtener la fecha de aceptación del envío si se saltea la etapa de revisión (ej: QuickSubmit)
-		if (!$acceptedDate) {
-			$acceptedDate = $submission->getData('dateSubmitted');
 		}
 
 		$licenseUrl = !empty($publication->getData('licenseUrl')) ? $publication->getData('licenseUrl') : $journal->getData('licenseUrl');
@@ -445,7 +437,8 @@ class JatsParserPlugin extends GenericPlugin
 			$licenseUrl .= "/";
 		}
 
-		$date = $publication->getData('datePublished') ?: $submission->getData('dateSubmitted');
+		// Published: only once the publication has a publication date
+		$date = $publication->getData('datePublished');
 		$datePublished = $date ? date('d/m/Y', strtotime($date)) : '';
 
 		$authors = array_values(iterator_to_array($publication->getData('authors')));
