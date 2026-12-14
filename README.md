@@ -45,7 +45,7 @@ composer install
 
 ## 📄 Origen del XML: el JATS de la publicación (OJS 3.5)
 
-Desde OJS 3.5 el plugin ya no pide elegir un XML de la etapa de Producción por idioma. Siempre lee el **JATS de la publicación** (pestaña JATS de OJS), que generan docxConverter/Texture y completa el enriquecedor:
+Desde OJS 3.5 el plugin ya no pide elegir un XML de la etapa de Producción por idioma. Siempre lee el **JATS de la publicación** (pestaña «XML JATS» de OJS), que generan docxConverter/Texture y completa el enriquecedor:
 
 - **Idioma principal** de la publicación → el artículo principal (`/article/front`, `/article/body`, `/article/back`).
 - **Otros idiomas** → el `<sub-article article-type="translation" xml:lang="xx">` correspondiente.
@@ -64,3 +64,23 @@ Otros detalles:
 - Si el JATS cambia después de generar el HTML, la pestaña avisa que el HTML quedó desactualizado; no se regenera solo.
 - Al borrar el JATS se borran el HTML y la tabla de citas de esa publicación.
 - Compatibilidad: si una publicación no tiene JATS pero tiene el ajuste viejo `jatsParser::fullTextFileId`, se usa ese XML de Producción solo para lectura.
+
+## ➗ Fórmulas
+
+Se procesan `<disp-formula>` (sueltas en una sección o dentro de un párrafo) e `<inline-formula>` (en párrafos, listas, celdas de tablas y leyendas), con `<tex-math>` y/o `<mml:math>`, directas o dentro de `<alternatives>`. Si hay TeX se usa el TeX; si no, el MathML. La etiqueta (`<label>`, p. ej. «(1)») se muestra a la derecha de la fórmula.
+
+- **HTML (página del artículo):** el TeX va entre `\( … \)` o `\[ … \]` y el MathML como `<math>`, dentro de elementos con la clase `jatsParser__formula`. Si el texto completo tiene fórmulas, la página carga MathJax 3 desde `cdn.jsdelivr.net` (`JatsParserPlugin::MATHJAX_URL`) y compone solo esos elementos. Sin acceso a ese CDN, el TeX queda legible como texto y el MathML lo dibuja el navegador.
+- **PDF:** mPDF no compone TeX ni MathML. El TeX se muestra como código (sin los delimitadores, en monoespaciada) y el MathML como texto lineal (`a/b`, `x^2`, `x_i`, `√(x)`).
+- **EPUB:** el MathML se conserva (EPUB 3 lo admite y el capítulo se declara con la propiedad `mathml`); el TeX se muestra como código, porque la mayoría de los lectores no lo componen.
+- Una `<disp-formula>` dentro de un `<p>` se muestra después de ese párrafo, como las figuras y tablas. Una fórmula que solo tenga una imagen (`<graphic>`) no se muestra.
+
+## 📅 Fechas en el PDF
+
+- **Recibido:** fecha de envío.
+- **Aceptado:** la última decisión «Aceptar» o «Aceptar y omitir la revisión». Si no hay (por ejemplo, con QuickSubmit), no se muestra.
+- **Publicado:** fecha de publicación; no se muestra mientras la publicación no esté publicada.
+
+## ⚙️ Ajustes
+
+- **Estilo de citación:** si no se eligió ninguno, se usa el del módulo Citation Style Language y, si tampoco hay, APA; ese es el que aparece marcado en Preferencias.
+- **Importar texto completo desde galeradas:** para cada envío en producción cuya última versión no esté publicada ni programada y no tenga JATS, copia la galerada XML del idioma principal como JATS de la publicación (con sus imágenes) y guarda su texto completo. Recorre todos los envíos de la revista en esa situación.
