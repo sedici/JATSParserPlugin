@@ -18,10 +18,10 @@ msgid "plugins.generic.jatsParser.description"
 msgstr "El complemento transforma JATS XML en HTML y PDF para ser visualizados en el frontal de la revista."
 
 msgid "plugins.generic.jatsParser.article.fulltext.availableLocale"
-msgstr "El texto completo del artículo está disponible para esta región:"
+msgstr "El texto completo del artículo está disponible en este idioma:"
 
 msgid "plugins.generic.jatsParser.article.fulltext.availableLocales"
-msgstr "El texto completo del artículo está disponible para estas regiones:"
+msgstr "El texto completo del artículo está disponible en estos idiomas:"
 
 msgid "plugins.generic.jatsParser.workflow.settings"
 msgstr "Configuración de JATS Parser"
@@ -126,7 +126,7 @@ msgid "plugins.generic.jatsParser.style.custom"
 msgstr "Otros formatos de estilo de citación"
 
 msgid "plugins.generic.jatsParser.style.description"
-msgstr "El formato de estilo para las referencias procesadas por el plugin. Para otros estilos, visita <a target=\"_blank\" href=\"https://github.com/citation-style-language/styles\">el repositorio CSL</a> para ver si está soportado."
+msgstr "El formato de estilo para las referencias procesadas por el plugin. Para otros estilos, visite <a target=\"_blank\" href=\"https://github.com/citation-style-language/styles\">el repositorio CSL</a> para ver si está soportado."
 
 msgid "plugins.generic.jatsParser.style.label"
 msgstr "Por ejemplo: american-medical-association"
@@ -144,7 +144,7 @@ msgid "plugins.generic.jatsParser.publication.jats.citationStyle.label"
 msgstr "Tabla de Citas"
 
 msgid "plugins.generic.jatsParser.citationtable.error.emptyoption"
-msgstr "Error: No puedes guardar una cita vacía"
+msgstr "Error: No puede guardar una cita vacía"
 
 msgid "plugins.generic.citationtable.citations.notfound"
 msgstr "No se han encontrado citas en el artículo"
@@ -309,7 +309,7 @@ msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml"
 msgstr "1. XML fuente (JATS de la publicación)"
 
 msgid "plugins.generic.jatsParser.publication.jats.group.sourceXml.description"
-msgstr "JATSParser lee el JATS de la publicación (pestaña JATS): el artículo principal para el idioma principal y cada sub-article de traducción para su idioma."
+msgstr "JATSParser lee el JATS de la publicación (pestaña XML JATS): el artículo principal para el idioma principal y cada sub-article de traducción para su idioma."
 
 msgid "plugins.generic.jatsParser.publication.jats.group.citations"
 msgstr "2. Asignación de Citas"
@@ -420,7 +420,7 @@ msgid "plugins.generic.jatsParser.publication.jats.source.notAvailable"
 msgstr "No disponible"
 
 msgid "plugins.generic.jatsParser.publication.jats.source.noJats"
-msgstr "La publicación todavía no tiene un JATS. Súbalo o genérelo (por ejemplo, convirtiendo el DOCX) en la pestaña JATS de la publicación y vuelva a esta pestaña."
+msgstr "La publicación todavía no tiene un JATS. Súbalo o genérelo (por ejemplo, convirtiendo el DOCX) en la pestaña XML JATS de la publicación y vuelva a esta pestaña."
 
 msgid "plugins.generic.jatsParser.publication.jats.source.legacyNotice"
 msgstr "La publicación no tiene JATS: se usan los XML de Producción elegidos anteriormente para cada idioma (datos de una versión previa del plugin). Cuando la publicación tenga un JATS, se usará ese."
@@ -451,3 +451,6 @@ msgstr "Este idioma ya no está en el JATS de la publicación (no hay artículo 
 
 msgid "plugins.generic.jatsParser.publication.jats.references.publicationJats"
 msgstr "JATS de la publicación (lista de referencias del artículo principal)"
+
+msgid "plugins.generic.jatsParser.pdf.template.UNLP"
+msgstr "UNLP (Universidad Nacional de La Plata)"
