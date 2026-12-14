@@ -994,7 +994,7 @@ class JatsParserPlugin extends GenericPlugin
 	 * @brief Retrieve citation style format that should be supported by citeproc-php
 	 * use own format defined in settings if set
 	 * use CitationStyleLanguagePlugin if set
-	 * use vancouver style otherwise
+	 * use APA otherwise
 	 */
 	function getCitationStyle(?Journal $context = null): string
 	{
@@ -1020,9 +1020,13 @@ class JatsParserPlugin extends GenericPlugin
 
 		if ($citationStyle) return $citationStyle;
 
-		$lastCslKey = array_key_last(self::getSupportedCitationStyles());
-		return self::getSupportedCitationStyles()[$lastCslKey]['id']; // vancouver
+		return self::DEFAULT_CITATION_STYLE;
 	}
+
+	/**
+	 * Citation style used while none is configured (here or in the Citation Style Language plugin)
+	 */
+	public const DEFAULT_CITATION_STYLE = 'apa';
 
 	/**
 	 * Value of the "jatsParser::references" option that means "the JATS of the publication"
