@@ -63,6 +63,7 @@ use PKP\plugins\PluginRegistry;
 use PKP\submission\Genre;
 use PKP\submission\PKPSubmission;
 use PKP\submissionFile\SubmissionFile;
+use ZipArchive;
 
 if (!defined('CREATE_PDF_QUERY')) {
 	define("CREATE_PDF_QUERY", "download=pdf");
@@ -1059,7 +1060,7 @@ class JatsParserPlugin extends GenericPlugin
 			$submissionFile = Repo::submissionFile()->get((int) $referencesSource);
 			if (!$submissionFile || (int) $submissionFile->getData('submissionId') !== (int) $newPublication->getData('submissionId')) return false;
 			$xmlPath = PublicationJatsSource::getFilePath($submissionFile);
-			$locale = $submissionFile->getSubmissionLocale() ?: $locale;
+			$locale = $submissionFile->getData('locale') ?: $locale;
 		} else {
 			return false;
 		}
@@ -1477,7 +1478,7 @@ class JatsParserPlugin extends GenericPlugin
 			//->filterByFileStages([SUBMISSION_FILE_DEPENDENT])
 			->getMany()
 			->filter(function ($file) use ($submissionFile) {
-				return $file->getData('assocType') === ASSOC_TYPE_SUBMISSION_FILE &&
+				return $file->getData('assocType') === Application::ASSOC_TYPE_SUBMISSION_FILE &&
 					$file->getData('assocId') === $submissionFile->getId();
 			});
 
@@ -1648,7 +1649,7 @@ class JatsParserPlugin extends GenericPlugin
 		$submissions = Repo::submission()
 			->getCollector()
 			->filterByContextIds([$context->getId()])
-			->filterByStageIds([PKPApplication::WORKFLOW_STAGE_ID_PRODUCTION])
+			->filterByStageIds([WORKFLOW_STAGE_ID_PRODUCTION])
 			->getMany();
 
 		foreach ($submissions as $submission) {
