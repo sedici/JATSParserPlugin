@@ -113,7 +113,7 @@ Cualquiera puede venir vacío, salvo el título. Compruebe siempre antes de escr
 | `$locale_key` | Idioma del PDF | es |
 | `$article_locale_key` | Idioma original del artículo | es |
 | `$lang_keys` | Lista de idiomas de la revista | es, en, pt_BR |
-| `$authors` | Lista de autorías: `givenName`, `familyName` y `affiliation` (por idioma), `email`, `orcid` | |
+| `$authors` | Lista de autorías: `givenName`, `familyName` y `affiliation` (por idioma), `email`, `orcid` y `affiliations`: una entrada por afiliación, con `name` (por idioma) y `ror` (URL o vacío) | |
 | `$abstract_texts.$key` | Resumen, con HTML: se escribe con `nofilter` | |
 | `$keywords_texts.$key` | Lista de palabras clave | |
 | `$license_url`, `$license_logo` | Licencia y su imagen | |
@@ -153,14 +153,14 @@ Después, arme la portada con estas piezas. Ya contemplan los datos vacíos y lo
 | `{call name="articleDates"}` | Fechas; `separator="<br>"` las pone una debajo de otra | `fp-dates` |
 | `{call name="articleTitles"}` | Título, subtítulo y títulos en otros idiomas | `fp-title`, `fp-subtitle`, `fp-title-other` |
 | `{call name="authorBlocks"}` | Una autoría por bloque | `fp-authors`, `fp-author`, `fp-author-name`, `fp-author-affiliation`, `fp-author-email` |
-| `{call name="authorNames"}` y `{call name="authorNotes"}` | Nombres en una línea y afiliaciones numeradas; conviene con más de cinco autorías. Sobre un fondo de color use `showOrcid=false`: el ícono de ORCID tiene fondo blanco | `fp-author-names`, `fp-author-notes`, `fp-author-note` |
+| `{call name="authorNames"}` y `{call name="authorNotes"}` | Nombres en una línea y afiliaciones numeradas; conviene con más de cinco autorías. Sobre un fondo de color use `showOrcid=false` en la primera y `showRor=false` en la segunda: los íconos de ORCID y ROR tienen fondo blanco | `fp-author-names`, `fp-author-notes`, `fp-author-note` |
 | `{call name="mainAbstract"}` | Resumen y palabras clave en el idioma del PDF | `fp-abstract`, `fp-abstract-title`, `fp-abstract-text`, `fp-keywords`, `fp-keywords-title` |
 | `{call name="otherAbstracts"}` | Lo mismo en los otros idiomas | las mismas |
 | `{call name="licenseLine"}` | Licencia | `fp-license`, `fp-license-logo` |
 | `{call name="journalLogo"}`, `{call name="institutionLogo"}` | Logos | `fp-journal-logo`, `fp-institution-logo` |
 | `{call name="gap"}` | Espacio vertical dentro de una celda | `fp-gap` |
 
-Los enlaces llevan la clase `fp-link` y el ícono de ORCID, `fp-orcid`. Dentro de una celda angosta use
+Los enlaces llevan la clase `fp-link` y los íconos de ORCID y ROR, `fp-orcid` y `fp-ror`. Dentro de una celda angosta use
 `{call name="authorBlocks" inCell=true}` y `{call name="licenseLine" inCell=true}`.
 
 ## 7. Qué hay en el texto del artículo

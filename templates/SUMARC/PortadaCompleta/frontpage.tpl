@@ -20,5 +20,5 @@
     </div>
 
     {call name="authorNames" showOrcid=false}
-    {call name="authorNotes" showEmail=false}
+    {call name="authorNotes" showEmail=false showRor=false}
 </div>

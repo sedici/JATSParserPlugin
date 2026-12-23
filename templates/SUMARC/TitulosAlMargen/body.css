@@ -83,6 +83,8 @@ li {
 a.table {
   border: none;
   margin: 0;
+  font-size: {$size_text};
+  color: {$color_link};
 }
 
 caption, .caption-title {
@@ -102,6 +104,11 @@ caption, .caption-title {
   text-align: center;
 }
 
+/* Título, tabla y notas juntos en la misma página; lo mismo los títulos seguidos con su primer párrafo */
+.table-block, .heading-block {
+  page-break-inside: avoid;
+}
+
 figure {
   margin: 4mm 0;
   text-align: center;
@@ -115,6 +122,7 @@ figure img {
 
 /* Cita en bloque */
 blockquote {
+  page-break-inside: avoid;
   margin: 3mm 0 4mm 8mm;
   padding: 0 0 0 4mm;
   border-left: 0.8mm solid {$color_accent};
@@ -167,6 +175,11 @@ div.disp-formula {
 .formula-tex {
   font-family: freemono;
   font-size: 9pt;
+}
+
+/* mPDF superpone el texto si estos bloques no se pueden cortar con títulos flotantes */
+.heading-block {
+  page-break-inside: auto;
 }
 
 /* Títulos al margen: columna ancha para el texto; los títulos de sección (h2) quedan en el margen izquierdo */

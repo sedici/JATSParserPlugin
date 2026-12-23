@@ -62,7 +62,11 @@
 
 {function name=orcidIcon author=[]}{if isset($author.orcid) && $author.orcid} <a href="{$author.orcid}"><img src="{$orcid_logo.white_bg}" class="fp-orcid"></a>{/if}{/function}
 
-{function name=authorAffiliation author=[]}{if isset($author.affiliation.$locale_key) && $author.affiliation.$locale_key}{$author.affiliation.$locale_key}{elseif isset($author.affiliation.$article_locale_key)}{$author.affiliation.$article_locale_key}{/if}{/function}
+{* Ícono de ROR, con enlace a la ficha de la institución *}
+{function name=rorIcon ror=""}{if $ror && isset($ror_logo)} <a href="{$ror}"><img src="{$ror_logo}" class="fp-ror"></a>{/if}{/function}
+
+{* Afiliaciones de una autoría, separadas por punto y coma. showRor=false sobre un fondo de color: el ícono tiene fondo blanco *}
+{function name=authorAffiliation author=[] showRor=true}{if isset($author.affiliations) && $author.affiliations}{foreach from=$author.affiliations item=affiliation name=affiliations}{if isset($affiliation.name.$locale_key)}{$affiliation.name.$locale_key}{elseif isset($affiliation.name.$article_locale_key)}{$affiliation.name.$article_locale_key}{/if}{if $showRor}{call name="rorIcon" ror=$affiliation.ror}{/if}{if !$smarty.foreach.affiliations.last}; {/if}{/foreach}{elseif isset($author.affiliation.$locale_key) && $author.affiliation.$locale_key}{$author.affiliation.$locale_key}{elseif isset($author.affiliation.$article_locale_key)}{$author.affiliation.$article_locale_key}{/if}{/function}
 
 {* Una autoría por bloque: nombre, ORCID, afiliación y correo. inCell=true si va dentro de una celda de tabla *}
 {function name=authorBlocks showEmail=true inCell=false}
@@ -84,10 +88,10 @@
     <div class="fp-author-names">{foreach from=$authors item=author name=names}{call name="authorName" author=$author}<sup>{$smarty.foreach.names.iteration}</sup>{if $showOrcid}{call name="orcidIcon" author=$author}{/if}{if !$smarty.foreach.names.last}, {/if}{/foreach}</div>
 {/function}
 
-{function name=authorNotes showEmail=true}
+{function name=authorNotes showEmail=true showRor=true}
     <div class="fp-author-notes">
         {foreach from=$authors item=author name=notes}
-            <div class="fp-author-note"><sup>{$smarty.foreach.notes.iteration}</sup> {call name="authorAffiliation" author=$author}{if $showEmail && isset($author.email) && $author.email} <a class="fp-link" href="mailto:{$author.email}">{$author.email}</a>{/if}</div>
+            <div class="fp-author-note"><sup>{$smarty.foreach.notes.iteration}</sup> {call name="authorAffiliation" author=$author showRor=$showRor}{if $showEmail && isset($author.email) && $author.email} <a class="fp-link" href="mailto:{$author.email}">{$author.email}</a>{/if}</div>
         {/foreach}
     </div>
 {/function}

@@ -454,6 +454,16 @@ class JatsParserPlugin extends GenericPlugin
 				$name = $author->getLocalizedAffiliationNamesAsString($language);
 				if ($name) $data['affiliation'][$language] = $name;
 			}
+			// One entry per affiliation, with its ROR
+			$data['affiliations'] = [];
+			foreach ($author->getAffiliations() as $affiliation) {
+				$names = [];
+				foreach ($languages as $language) {
+					$name = $affiliation->getLocalizedName($language);
+					if ($name) $names[$language] = $name;
+				}
+				if ($names) $data['affiliations'][] = ['name' => $names, 'ror' => $affiliation->getRor() ?: ''];
+			}
 			return $data; // Extrae solo el contenido de '_data', así es más sencillo el acceso desde todos lados
 		}, $authors);
 
