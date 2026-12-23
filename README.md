@@ -70,8 +70,9 @@ Otros detalles:
 Se procesan `<disp-formula>` (sueltas en una sección o dentro de un párrafo) e `<inline-formula>` (en párrafos, listas, celdas de tablas y leyendas), con `<tex-math>` y/o `<mml:math>`, directas o dentro de `<alternatives>`. Si hay TeX se usa el TeX; si no, el MathML. La etiqueta (`<label>`, p. ej. «(1)») se muestra a la derecha de la fórmula.
 
 - **HTML (página del artículo):** el TeX va entre `\( … \)` o `\[ … \]` y el MathML como `<math>`, dentro de elementos con la clase `jatsParser__formula`. Si el texto completo tiene fórmulas, la página carga MathJax 3 desde `cdn.jsdelivr.net` (`JatsParserPlugin::MATHJAX_URL`) y compone solo esos elementos. Sin acceso a ese CDN, el TeX queda legible como texto y el MathML lo dibuja el navegador.
-- **PDF:** mPDF no compone TeX ni MathML. El TeX se muestra como código (sin los delimitadores, en monoespaciada) y el MathML como texto lineal (`a/b`, `x^2`, `x_i`, `√(x)`).
-- **EPUB:** el MathML se conserva (EPUB 3 lo admite y el capítulo se declara con la propiedad `mathml`); el TeX se muestra como código, porque la mayoría de los lectores no lo componen.
+- **PDF:** cada fórmula se dibuja como imagen vectorial (SVG) con la tipografía FreeSerif que trae mPDF, sin programas externos ni conexión (`JATSParser/src/JATSParser/Math`). El TeX queda como texto alternativo.
+- **EPUB:** todas las fórmulas van en MathML, también las escritas en TeX (EPUB 3 lo admite y el capítulo se declara con la propiedad `mathml`).
+- **TeX admitido:** fracciones, raíces, índices, sumatorias e integrales, delimitadores, matrices, `cases`, `aligned`, acentos, alfabetos, texto y los símbolos habituales. Si una fórmula tiene un comando que no se reconoce (por ejemplo, `\ce`), en PDF y EPUB se muestra su código TeX.
 - Una `<disp-formula>` dentro de un `<p>` se muestra después de ese párrafo, como las figuras y tablas. Una fórmula que solo tenga una imagen (`<graphic>`) no se muestra.
 
 ## 📅 Fechas en el PDF
