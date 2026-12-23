@@ -387,11 +387,11 @@ class CslReferencesRenderer {
         $optionsHtml .= '<option value="custom"' . ($isCustom ? ' selected' : '') . '>' . $this->esc($customLabel) . '</option>';
 
         $html = "<td rowspan='" . (int)$numRows . "' class='citation-td select-wrapper-cell'>";
-        $html .= "<select name='citationStyle[{$this->esc($xrefId)}]' id='citationStyle_{$this->esc($xrefId)}' class='citation-select citation-original' data-original-value='" . $this->esc($originalValue) . "'>" . $optionsHtml . '</select>';
+        $html .= "<select name='citationStyle[{$this->esc($xrefId)}]' data-xref='{$this->esc($xrefId)}' class='citation-select citation-original' data-original-value='" . $this->esc($originalValue) . "'>" . $optionsHtml . '</select>';
 
         if ($isCustom) {
             $customInputClass = 'custom-input citation-original';
-            $html .= "<input type='text' name='customCitation[{$this->esc($xrefId)}]' id='customInput_{$this->esc($xrefId)}' value='" . $this->esc($customValue) . "' placeholder='e.g.: [1, p. 15]' class='" . $customInputClass . "' data-original-value='" . $this->esc($customValue) . "'>";
+            $html .= "<input type='text' name='customCitation[{$this->esc($xrefId)}]' value='" . $this->esc($customValue) . "' placeholder='e.g.: [1, p. 15]' class='" . $customInputClass . "' data-original-value='" . $this->esc($customValue) . "'>";
         }
         $html .= '</td>';
         return $html;

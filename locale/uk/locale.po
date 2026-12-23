@@ -221,3 +221,27 @@ msgstr "Проміжна конфігурація"
 
 msgid "plugins.generic.jatsParser.pdf.advanced_config"
 msgstr "Розширена конфігурація"
+
+msgid "plugins.generic.jatsParser.pdf.template.Clasica"
+msgstr "Класичний"
+
+msgid "plugins.generic.jatsParser.pdf.template.DobleColumna"
+msgstr "Дві колонки"
+
+msgid "plugins.generic.jatsParser.pdf.template.BarraLateral"
+msgstr "Бічна панель"
+
+msgid "plugins.generic.jatsParser.pdf.template.Continua"
+msgstr "Суцільний"
+
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Заголовки на полях"
+
+msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
+msgstr "Кольорова смуга"
+
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Повна обкладинка"
+
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Паралельні анотації"

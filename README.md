@@ -1,86 +1,109 @@
-# Documentación en Español del Plugin jatsParser para OJS
+# JATSParser Plugin for OJS
 
-Este plugin extiende el [plugin original jatsParser](https://github.com/Vitaliy-1) y permite generar PDFs a partir de archivos XML con estándar JATS en OJS 3.3. Incorpora mejoras en la generación de PDFs, soporte multilenguaje, plantillas personalizadas, y un sistema de tablas de citas según el estilo de citación.
+Turns the JATS XML of a publication into HTML for the article page and into PDF and EPUB galleys, in every language the file contains.
 
-## 📦 Instalación
+This is the SEDICI fork of [Vitaliy-1/JATSParserPlugin](https://github.com/Vitaliy-1/JATSParserPlugin). It adds PDF templates that each journal can customize, EPUB galleys, translations, formulas and an editor for in-text citations.
 
-👉 1. Navegar hasta la carpeta `plugins/generic` comenzando desde la raíz de OJS:
+| Classic | Two columns | Full cover |
+|---|---|---|
+| ![First page of the Classic template](docs/plantillas/Clasica.png) | ![First page of the two-column template](docs/plantillas/DobleColumna.png) | ![First page of the Full cover template](docs/plantillas/PortadaCompleta.png) |
+
+## Compatibility
+
+| OJS | Branch |
+|---|---|
+| 3.5 | `dev-3_5` |
+| 3.4 | `stable-3_4` |
+| 3.3 | `stable-3_3` |
+
+The rest of this document describes the OJS 3.5 version.
+
+## Requirements
+
+- OJS 3.5 and PHP 8.2 or later, with the `gd`, `intl`, `mbstring`, `simplexml` and `zip` extensions.
+- [Composer](https://getcomposer.org/).
+
+## Installation
+
+The folder must be named `jatsParser`. From the OJS root directory:
+
 ```bash
-cd plugins/generic
+git clone --recurse-submodules -b dev-3_5 https://github.com/sedici/JATSParserPlugin.git plugins/generic/jatsParser
+composer install --no-dev --working-dir=plugins/generic/jatsParser/JATSParser
+php lib/pkp/tools/installPluginVersion.php plugins/generic/jatsParser/version.xml
 ```
 
-👉 2. Clonar el repositorio con el comando:
-```bash
-git clone --recursive https://github.com/sedici/JATSParserPlugin.git jatsParser
-```
+mPDF 8.1.3 declares support up to PHP 8.2. With a later version, add `--ignore-platform-req=php+` to the `composer install` command.
 
-👉 3. Moverse a la rama stable-3_4 tanto en JATSParserPlugin como en su submódulo "jatsParser":
-```
-git checkout stable-3_4
-```
+Then enable **JATSParser Plugin** in *Settings > Website > Plugins*.
 
-👉 4. Instalar las dependencias necesarias para la conversión de JATS a PDF: entrar en la carpeta JATSParser con:
-```bash
-cd jatsParser/JATSParser
-```
-y dentro ejecutar el comando:
-```bash
-composer install
-```
-Si se encuentran errores durante la instalación (comúnmente por falta de extensiones de PHP en el sistema), hay que asegurarse de instalar los módulos requeridos y reintentar:
-```
-sudo apt update
-sudo apt install php8.1-gd php8.1-mbstring php8.1-curl
-composer install
-```
+## Usage
 
-## ⚙️ Funcionalidades y cambios principales
+1. Add the JATS XML of the publication in *Publication > JATS XML*. [docxConverter](https://github.com/sedici/docxConverter) can create it from a DOCX.
+2. Open *Publication > Full Text*. It lists the languages found in the file.
+3. If the citation style needs it, review the text of the in-text citations in *Citation Assignment*.
+4. Select HTML, PDF or EPUB for each language and save.
 
-- Generación de PDF mediante la librería mPDF, utilizando plantillas personalizadas. Estas plantillas tienen 3 niveles de configuración: Principiante (logos), intermedio (CSS) y avanzado (TPLs)
-- Generación de HTML para la previsualización de OJS.
-- ***Impresión*** de metadatos en el PDF (como títulos, resúmenes, palabras clave, fechas, etc) ***en diferentes idiomas*** (actualmente solo se soporta español, inglés y portugués) 
-- Interfaz visual en OJS para cargar citas según el estilo de citación y contexto del artículo: la Tabla de Citas.
-- Estructura modular con ***Strategy Pattern*** para facilitar nuevos formatos de salida sin modificar la lógica central (actualmente solo se genera HTML y PDF).
-- Mejora en el mapeo de metadatos para la generación de referencias bibliográficas mediante la librería CiteProc.
+Each time a PDF or EPUB is generated, a new galley is created. If the JATS XML changes later, the tab warns that the HTML is out of date; it is not regenerated automatically.
 
-## 📄 Origen del XML: el JATS de la publicación (OJS 3.5)
+## Configuration
 
-Desde OJS 3.5 el plugin ya no pide elegir un XML de la etapa de Producción por idioma. Siempre lee el **JATS de la publicación** (pestaña «XML JATS» de OJS), que generan docxConverter/Texture y completa el enriquecedor:
+| Setting | Where |
+|---|---|
+| Citation style, and import of full text from existing XML galleys | *Settings* of the plugin |
+| PDF template and margins | *PDF Settings* |
+| Logos, styles and layout of a template | *PDF Template Settings* |
 
-- **Idioma principal** de la publicación → el artículo principal (`/article/front`, `/article/body`, `/article/back`).
-- **Otros idiomas** → el `<sub-article article-type="translation" xml:lang="xx">` correspondiente.
-- Si un idioma no tiene ninguno de los dos, figura como **no disponible** en la pestaña JATSParser.
+The available citation styles are ABNT, ACM, ACS Nano, APA, Chicago (author-date), Harvard, IEEE, MLA, Turabian and Vancouver, plus any other style of the [CSL repository](https://github.com/citation-style-language/styles).
 
-Antes de pasarlo a la librería `JATSParser/`, el plugin arma un XML temporal por idioma:
+## PDF templates
 
-- principal: el documento sin los `sub-article`;
-- traducción: `<article xml:lang="xx">` con el `front` del principal (con título, resumen, palabras clave y categorías tomados del `front-stub` del sub-article), el `body` del sub-article y un `back` con la `ref-list` del principal (lista de referencias compartida) más el `back` propio del sub-article.
+Nine templates are included. A journal can replace the logos, CSS or Smarty files of a template from the OJS interface. The original files are not modified.
 
-Otros detalles:
+| Template | Layout |
+|---|---|
+| UNLP | Universidad Nacional de La Plata |
+| [Classic](docs/plantillas/Clasica.png) | One column, centred, with a cover page |
+| [Two columns](docs/plantillas/DobleColumna.png) | Two columns, below the article data |
+| [Sidebar](docs/plantillas/BarraLateral.png) | A coloured strip on the edge of every page |
+| [Continuous](docs/plantillas/Continua.png) | No separate cover; the text follows the abstract |
+| [Side headings](docs/plantillas/TitulosAlMargen.png) | Section titles in the left margin |
+| [Color band](docs/plantillas/BandaColor.png) | Title on a block of colour |
+| [Full cover](docs/plantillas/PortadaCompleta.png) | Cover in full colour; abstracts on the second page |
+| [Parallel abstracts](docs/plantillas/ResumenesParalelos.png) | Abstracts side by side |
 
-- El JATS se busca por publicación en cada uso (HTML, PDF, EPUB, imágenes), no por un id guardado, así que sigue funcionando al crear una versión nueva.
-- Las imágenes son los archivos dependientes del JATS de la publicación.
-- La tabla de citas se guarda en `jatsParser::citationTableData[locale]` como `{xrefId: texto}`. Los datos en el formato viejo (por ruta de archivo) se siguen leyendo y se reescriben en el formato nuevo al guardar.
-- Si el JATS cambia después de generar el HTML, la pestaña avisa que el HTML quedó desactualizado; no se regenera solo.
-- Al borrar el JATS se borran el HTML y la tabla de citas de esa publicación.
-- Compatibilidad: si una publicación no tiene JATS pero tiene el ajuste viejo `jatsParser::fullTextFileId`, se usa ese XML de Producción solo para lectura.
+To design a variant with an AI assistant, give it the [template guide](docs/guia-plantillas-ia.md) (in Spanish).
 
-## ➗ Fórmulas
+## Known limitations
 
-Se procesan `<disp-formula>` (sueltas en una sección o dentro de un párrafo) e `<inline-formula>` (en párrafos, listas, celdas de tablas y leyendas), con `<tex-math>` y/o `<mml:math>`, directas o dentro de `<alternatives>`. Si hay TeX se usa el TeX; si no, el MathML. La etiqueta (`<label>`, p. ej. «(1)») se muestra a la derecha de la fórmula.
+- PDF files have no alternative text for images, because mPDF does not support it.
+- A formula with a TeX command that is not recognized is printed as TeX code in PDF and EPUB. A formula that only has an image is not shown.
+- Formulas on the article page need access to `cdn.jsdelivr.net`, from where MathJax is loaded.
+- New templates have to be added to the plugin folder. They cannot be installed from the OJS interface.
 
-- **HTML (página del artículo):** el TeX va entre `\( … \)` o `\[ … \]` y el MathML como `<math>`, dentro de elementos con la clase `jatsParser__formula`. Si el texto completo tiene fórmulas, la página carga MathJax 3 desde `cdn.jsdelivr.net` (`JatsParserPlugin::MATHJAX_URL`) y compone solo esos elementos. Sin acceso a ese CDN, el TeX queda legible como texto y el MathML lo dibuja el navegador.
-- **PDF:** mPDF no compone TeX ni MathML. El TeX se muestra como código (sin los delimitadores, en monoespaciada) y el MathML como texto lineal (`a/b`, `x^2`, `x_i`, `√(x)`).
-- **EPUB:** el MathML se conserva (EPUB 3 lo admite y el capítulo se declara con la propiedad `mathml`); el TeX se muestra como código, porque la mayoría de los lectores no lo componen.
-- Una `<disp-formula>` dentro de un `<p>` se muestra después de ese párrafo, como las figuras y tablas. Una fórmula que solo tenga una imagen (`<graphic>`) no se muestra.
+## Documentation
 
-## 📅 Fechas en el PDF
+- [How the JATS XML is read, formulas, dates and how to add a template](docs/how-it-works.md)
+- [Guide to design a PDF template with an AI assistant](docs/guia-plantillas-ia.md) (in Spanish)
 
-- **Recibido:** fecha de envío.
-- **Aceptado:** la última decisión «Aceptar» o «Aceptar y omitir la revisión». Si no hay (por ejemplo, con QuickSubmit), no se muestra.
-- **Publicado:** fecha de publicación; no se muestra mientras la publicación no esté publicada.
+## Part of SUMARC
 
-## ⚙️ Ajustes
+[SUMARC](https://portalderevistas.unlp.edu.ar/sumarc) is the set of OJS plugins that [PREBI-SEDICI](https://prebi-sedici.unlp.edu.ar/) (Universidad Nacional de La Plata) uses to publish articles from a single JATS XML file. In OJS 3.5 that file is the JATS XML of the publication, and every plugin reads or writes it.
 
-- **Estilo de citación:** si no se eligió ninguno, se usa el del módulo Citation Style Language y, si tampoco hay, APA; ese es el que aparece marcado en Preferencias.
-- **Importar texto completo desde galeradas:** para cada envío en producción cuya última versión no esté publicada ni programada y no tenga JATS, copia la galerada XML del idioma principal como JATS de la publicación (con sus imágenes) y guarda su texto completo. Recorre todos los envíos de la revista en esa situación.
+| Plugin | Role |
+|---|---|
+| [docxConverter](https://github.com/sedici/docxConverter) | Converts the DOCX of a submission to JATS XML |
+| [texture](https://github.com/sedici/texture) | Edits the JATS XML in the browser |
+| [XMLMetadataBuilder](https://github.com/sedici/XMLMetadataBuilder) | Writes the OJS metadata into the JATS XML |
+| **JATSParserPlugin** (this repository) | Produces the HTML, PDF and EPUB versions |
+| scieloAdapter | Exports packages for SciELO (repository not public) |
+
+## Support
+
+Report problems in the [issue tracker](https://github.com/sedici/JATSParserPlugin/issues). Include the OJS and PHP versions, the PHP error and, if possible, the JATS XML.
+
+## Credits and license
+
+Created by Vitaliy Bezsheiko. This fork is maintained by PREBI-SEDICI, Universidad Nacional de La Plata.
+
+Distributed under the GNU GPL v3. See [LICENSE](LICENSE).

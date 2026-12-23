@@ -147,6 +147,21 @@
 	text-align: right;
 }
 
+/* Epígrafe: cita que abre el artículo o una sección */
+.jatsParser__article-fulltext blockquote.epigraph {
+  border: none;
+  background-color: transparent;
+  margin: 0 0 32px 45%;
+  padding: 0;
+  text-align: right;
+  font-style: italic;
+}
+
+.jatsParser__article-fulltext blockquote.epigraph cite {
+  font-style: normal;
+  margin-top: 4px;
+}
+
 .jatsParser__article-fulltext .author-biographies-section {
 	margin-top: 40px;
 	margin-bottom: 40px;
@@ -210,7 +225,7 @@ body:has(.jatsParser__article-fulltext--has-content) section.item.references,
 }
 
 /* Formulas (typeset by MathJax on the article page) */
-.jatsParser__article-fulltext .disp-formula {
+.jatsParser__article-fulltext div.disp-formula {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -219,14 +234,14 @@ body:has(.jatsParser__article-fulltext--has-content) section.item.references,
 	overflow-x: auto;
 }
 
-.jatsParser__article-fulltext .disp-formula .formula-tex,
-.jatsParser__article-fulltext .disp-formula > math,
-.jatsParser__article-fulltext .disp-formula > mjx-container {
+.jatsParser__article-fulltext div.disp-formula .formula-tex,
+.jatsParser__article-fulltext div.disp-formula > math,
+.jatsParser__article-fulltext div.disp-formula > mjx-container {
 	flex: 1 1 auto;
 	text-align: center;
 }
 
-.jatsParser__article-fulltext .disp-formula .formula-label {
+.jatsParser__article-fulltext div.disp-formula .formula-label {
 	flex: 0 0 auto;
 	white-space: nowrap;
 }

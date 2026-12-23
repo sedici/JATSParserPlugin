@@ -1,0 +1,178 @@
+/* Texto del artículo. El HTML viene de JATSParser: títulos h2 a h6, p, ul/ol, figure, table, blockquote */
+p, li, cite {
+  font-family: {$font_text};
+  font-size: {$size_text};
+  line-height: 1.35;
+  color: {$color_text};
+  text-align: justify;
+}
+
+p {
+  margin: 0 0 2.6mm 0;
+}
+
+a {
+  color: {$color_link};
+  text-decoration: none;
+}
+
+h2, h3, h4, h5, h6 {
+  font-family: {$font_titles};
+  color: {$color_primary};
+  text-align: left;
+  line-height: 1.25;
+  margin: 0;
+  page-break-after: avoid;
+}
+
+h2 {
+  font-size: 13pt;
+  margin-top: 7mm;
+  margin-bottom: 2.5mm;
+}
+
+h3 {
+  font-size: 10.5pt;
+  margin-top: 5mm;
+  margin-bottom: 2mm;
+}
+
+h4, h5, h6 {
+  font-size: {$size_text};
+  margin-top: 4mm;
+  margin-bottom: 1.5mm;
+}
+
+ul, ol {
+  margin: 0 0 2.6mm 0;
+}
+
+li {
+  margin-bottom: 1mm;
+}
+
+/* Tablas. La clase la agrega el plugin para no afectar al encabezado ni al pie */
+.table {
+  border-collapse: collapse;
+  margin: 2mm auto 4mm auto;
+  page-break-inside: avoid;
+  font-family: {$font_text};
+  font-size: 8.5pt;
+  color: {$color_text};
+}
+
+.table td, .table th {
+  border-bottom: 0.2mm solid {$color_rule};
+  padding: 1.4mm 2.4mm;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table th {
+  background-color: {$color_soft};
+  font-weight: bold;
+}
+
+.table td p, .table th p {
+  font-size: 8.5pt;
+  text-align: center;
+  margin: 0;
+}
+
+/* La cita a una tabla (a.table) no es una tabla */
+a.table {
+  border: none;
+  margin: 0;
+  font-size: {$size_text};
+  color: {$color_link};
+}
+
+caption, .caption-title {
+  page-break-after: avoid;
+  font-family: {$font_titles};
+  font-size: 9pt;
+  font-weight: bold;
+  color: {$color_primary};
+  text-align: center;
+  margin: 3mm 0 1.5mm 0;
+}
+
+.caption-notes, .table-notes, .caption-notes span {
+  font-family: {$font_text};
+  font-size: 9pt;
+  color: {$color_muted};
+  text-align: center;
+}
+
+/* Título, tabla y notas juntos en la misma página; lo mismo los títulos seguidos con su primer párrafo */
+.table-block, .heading-block {
+  page-break-inside: avoid;
+}
+
+figure {
+  margin: 4mm 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+
+figure img {
+  max-width: 100%;
+  max-height: 150mm;
+}
+
+/* Cita en bloque */
+blockquote {
+  page-break-inside: avoid;
+  margin: 3mm 0 4mm 8mm;
+  padding: 0 0 0 4mm;
+  border-left: 0.8mm solid {$color_accent};
+}
+
+blockquote p {
+  font-size: 9.5pt;
+  margin-bottom: 1.5mm;
+}
+
+blockquote cite {
+  display: block;
+  font-size: 9.5pt;
+  font-style: normal;
+  text-align: right;
+}
+
+/* Epígrafe: cita que abre el artículo o una sección */
+blockquote.epigraph {
+  border: none;
+  margin: 0 0 8mm 45%;
+  padding: 0;
+  text-align: right;
+}
+
+blockquote.epigraph p {
+  font-style: italic;
+  text-align: right;
+}
+
+/* Fórmulas: imágenes con el tamaño del texto */
+div.disp-formula {
+  margin: 3mm 0;
+  text-align: center;
+  font-family: {$font_text};
+  font-size: {$size_text};
+  color: {$color_text};
+}
+
+.formula-table {
+  width: 100%;
+  border: none;
+}
+
+.formula-table td {
+  border: none;
+  padding: 0;
+}
+
+.formula-tex {
+  font-family: freemono;
+  font-size: 9pt;
+}

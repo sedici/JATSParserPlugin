@@ -368,4 +368,26 @@ msgstr "Gerar Galé PDF"
 msgid "plugins.generic.jatsParser.publication.jats.pdf.description"
 msgstr "Compila e cria (ou sobrescreve) de forma independente a galé PDF transferível na seção de Galés do OJS a partir do XML selecionado."
 
+msgid "plugins.generic.jatsParser.pdf.template.Clasica"
+msgstr "Clássica"
 
+msgid "plugins.generic.jatsParser.pdf.template.DobleColumna"
+msgstr "Duas colunas"
+
+msgid "plugins.generic.jatsParser.pdf.template.BarraLateral"
+msgstr "Barra lateral"
+
+msgid "plugins.generic.jatsParser.pdf.template.Continua"
+msgstr "Contínua"
+
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Títulos à margem"
+
+msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
+msgstr "Faixa de cor"
+
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Capa completa"
+
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Resumos em paralelo"

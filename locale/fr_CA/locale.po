@@ -274,3 +274,27 @@ msgstr "Spécifiez le format de date à injecter dans CSL (par ex. d F Y pour af
 
 msgid "plugins.generic.jatsParser.settings.cslDateFormat.tokens"
 msgstr "<strong>Jetons disponibles :</strong><br/><ul><li><strong>d</strong> : Jour avec zéro initial (01-31)</li><li><strong>j</strong> : Jour sans zéro initial (1-31)</li><li><strong>m</strong> : Mois avec zéro initial (01-12)</li><li><strong>n</strong> : Mois sans zéro initial (1-12)</li><li><strong>M</strong> : Nom court du mois (jan, fév)</li><li><strong>F</strong> : Nom complet du mois (janvier, février)</li><li><strong>Y</strong> : Année (2025)</li></ul>"
+
+msgid "plugins.generic.jatsParser.pdf.template.Clasica"
+msgstr "Classique"
+
+msgid "plugins.generic.jatsParser.pdf.template.DobleColumna"
+msgstr "Deux colonnes"
+
+msgid "plugins.generic.jatsParser.pdf.template.BarraLateral"
+msgstr "Barre latérale"
+
+msgid "plugins.generic.jatsParser.pdf.template.Continua"
+msgstr "Continue"
+
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Titres en marge"
+
+msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
+msgstr "Bandeau de couleur"
+
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Couverture pleine page"
+
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Résumés en parallèle"

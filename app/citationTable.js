@@ -1,21 +1,29 @@
 (function () {
-    // Function to collect all citation selections from the modal table and build JSON
-    function getCitationsDataFromModal() {
-        let form = document.getElementById('citationFormAll');
-        if (!form) return null;
+    // There is one table per language of the article, each one inside its own .citation-form
+    function getForms() {
+        return Array.from(document.querySelectorAll('.citation-form'));
+    }
 
+    function getLocale(form) {
+        return form.querySelector('input[name="locale_key"]').value;
+    }
+
+    function getCustomInput(select) {
+        return select.parentNode.querySelector('.custom-input');
+    }
+
+    // Collects the citations chosen in a table.
+    // Stored per locale as a flat map {xrefId: text}; the XML is always the JATS of the publication
+    function getCitationsData(form) {
         let citationsMap = {};
         form.querySelectorAll('.citation-select').forEach(function (select) {
-            let xrefId = select.id.replace('citationStyle_', '');
             let val = select.value;
             if (val === 'custom') {
-                let customInput = document.getElementById('customInput_' + xrefId);
+                let customInput = getCustomInput(select);
                 val = customInput ? customInput.value.trim() : '';
             }
-            citationsMap[xrefId] = val;
+            citationsMap[select.dataset.xref] = val;
         });
-
-        // Stored per locale as a flat map {xrefId: text}; the XML is always the JATS of the publication
         return JSON.stringify(citationsMap);
     }
 
@@ -33,16 +41,15 @@
             return Promise.resolve();
         }
 
-        let json = getCitationsDataFromModal();
-        if (!json) return Promise.resolve();
-
-        let form = document.getElementById('citationFormAll');
-        let localeKey = form ? (form.querySelector('input[name="locale_key"]')?.value || 'es') : 'es';
+        let forms = getForms();
+        if (!forms.length) return Promise.resolve();
 
         let payload = {
             'jatsParser::citationTableData': {}
         };
-        payload['jatsParser::citationTableData'][localeKey] = json;
+        forms.forEach(function (form) {
+            payload['jatsParser::citationTableData'][getLocale(form)] = getCitationsData(form);
+        });
 
         let csrfToken = (window.pkp && window.pkp.currentUser && window.pkp.currentUser.csrfToken)
             ? window.pkp.currentUser.csrfToken
@@ -76,12 +83,13 @@
 
     // Function to sync the citations JSON into the PKP form input and Vue model
     function syncCitationsToForm() {
-        try {
-            let json = getCitationsDataFromModal();
-            if (!json) return;
+        getForms().forEach(syncTableToForm);
+    }
 
-            let form = document.getElementById('citationFormAll');
-            let localeKey = form ? (form.querySelector('input[name="locale_key"]')?.value || 'es') : 'es';
+    function syncTableToForm(form) {
+        try {
+            let json = getCitationsData(form);
+            let localeKey = getLocale(form);
 
             // 1. Update Vue form component hiddenFields (OJS 3.4/3.5 FormComponent)
             let formUpdated = false;
@@ -114,9 +122,7 @@
             let targetInputs = document.querySelectorAll(
                 'input[name="jatsParser::citationTableData[' + localeKey + ']"], ' +
                 'input[name^="jatsParser::citationTableData[' + localeKey + ']"], ' +
-                'input[name="jatsParser::citationTableData-' + localeKey + '"], ' +
-                'input[name="jatsParser::citationTableData"], ' +
-                'input[name^="jatsParser::citationTableData"]'
+                'input[name="jatsParser::citationTableData-' + localeKey + '"]'
             );
 
             targetInputs.forEach(function (inp) {
@@ -125,15 +131,15 @@
                 inp.dispatchEvent(new Event('change', { bubbles: true }));
             });
         } catch (e) {
-            console.error('syncCitationsToForm error:', e);
+            console.error('syncTableToForm error:', e);
         }
     }
 
     // The "empty citation" warning is shown only while a custom citation ("Other") is left empty
-    function updateEmptyCitationWarning(markEmpty) {
-        let warning = document.getElementById('citationErrorMessage');
+    function updateEmptyCitationWarning(modal, markEmpty) {
+        let warning = modal.querySelector('.citation-error-message');
         let hasEmpty = false;
-        document.querySelectorAll('#citationFormAll .custom-input').forEach(function (input) {
+        modal.querySelectorAll('.custom-input').forEach(function (input) {
             let isEmpty = input.value.trim() === '';
             if (isEmpty && markEmpty) {
                 input.classList.add('citation-select-error');
@@ -145,43 +151,33 @@
         if (warning) {
             warning.style.display = hasEmpty ? 'block' : 'none';
         }
-        return hasEmpty;
     }
 
     window.jatsInitCitationTable = function () {
         setTimeout(syncCitationsToForm, 200);
     };
 
-    function openModal() {
-        let modal = document.getElementById('citationModal');
-        if (modal) {
-            modal.style.display = 'block';
-            let defaultBtn = document.querySelector('.citation-tab-button.is-active') || document.querySelector('.citation-tab-button');
-            if (defaultBtn) defaultBtn.click();
-            syncCitationsToForm();
-            updateEmptyCitationWarning(false);
-        }
+    function openModal(modal) {
+        modal.style.display = 'block';
+        let defaultBtn = modal.querySelector('.citation-tab-button.is-active') || modal.querySelector('.citation-tab-button');
+        if (defaultBtn) defaultBtn.click();
+        syncCitationsToForm();
+        updateEmptyCitationWarning(modal, false);
     }
 
-    function closeModal() {
-        updateEmptyCitationWarning(true);
-        let modal = document.getElementById('citationModal');
-        if (modal) {
-            modal.style.display = 'none';
-        }
+    function closeModal(modal) {
+        updateEmptyCitationWarning(modal, true);
+        modal.style.display = 'none';
         syncCitationsToForm();
     }
 
-    window.jatsOpenModal = openModal;
-    window.jatsCloseModal = closeModal;
-
     // Delegated click handling for modal opening, closing, tabs
     document.addEventListener('click', function (e) {
-        // Open modal
-        let openBtn = e.target.closest('#openCitationModalBtn, .citation-open-btn');
+        // Open the modal that follows the button
+        let openBtn = e.target.closest('.view-btn-citations');
         if (openBtn) {
             e.preventDefault();
-            openModal();
+            openModal(openBtn.parentNode.querySelector('.citation-modal'));
             return;
         }
 
@@ -189,13 +185,13 @@
         let closeBtn = e.target.closest('.citation-modal-close, .citation-modal-close-btn');
         if (closeBtn) {
             e.preventDefault();
-            closeModal();
+            closeModal(closeBtn.closest('.citation-modal'));
             return;
         }
 
         // Click outside modal content
-        if (e.target && e.target.id === 'citationModal') {
-            closeModal();
+        if (e.target && e.target.classList && e.target.classList.contains('citation-modal')) {
+            closeModal(e.target);
             return;
         }
 
@@ -203,12 +199,13 @@
         let tabBtn = e.target.closest('.citation-tab-button');
         if (tabBtn) {
             let target = tabBtn.getAttribute('data-target');
-            if (target) {
-                document.querySelectorAll('.citation-tab-button').forEach(function (b) {
+            let modal = tabBtn.closest('.citation-modal');
+            if (target && modal) {
+                modal.querySelectorAll('.citation-tab-button').forEach(function (b) {
                     b.classList.toggle('is-active', b === tabBtn);
                 });
-                document.querySelectorAll('.citation-tab-panel').forEach(function (panel) {
-                    panel.classList.toggle('is-active', '#' + panel.id === target);
+                modal.querySelectorAll('.citation-tab-panel').forEach(function (panel) {
+                    panel.classList.toggle('is-active', panel.dataset.panel === target);
                 });
             }
         }
@@ -218,8 +215,7 @@
     document.addEventListener('change', function (event) {
         if (!event.target.classList.contains('citation-select')) return;
         let selectElem = event.target;
-        let xrefId = selectElem.id.replace('citationStyle_', '');
-        let inputField = document.getElementById('customInput_' + xrefId);
+        let inputField = getCustomInput(selectElem);
 
         if (selectElem.value !== selectElem.getAttribute('data-original-value')) {
             selectElem.classList.remove('citation-original');
@@ -233,8 +229,7 @@
             if (!inputField) {
                 inputField = document.createElement('input');
                 inputField.type = 'text';
-                inputField.name = 'customCitation[' + xrefId + ']';
-                inputField.id = 'customInput_' + xrefId;
+                inputField.name = 'customCitation[' + selectElem.dataset.xref + ']';
                 inputField.placeholder = 'ej: (González, 2011, p. 34)';
                 inputField.className = 'custom-input';
                 inputField.setAttribute('data-original-value', '');
@@ -244,7 +239,7 @@
             inputField.remove();
         }
 
-        updateEmptyCitationWarning(false);
+        updateEmptyCitationWarning(event.target.closest('.citation-modal'), false);
         syncCitationsToForm();
     });
 
@@ -266,16 +261,16 @@
             inputElem.classList.add('citation-original');
         }
 
-        updateEmptyCitationWarning(false);
+        updateEmptyCitationWarning(event.target.closest('.citation-modal'), false);
         syncCitationsToForm();
     });
 
     // Sincronizar cambios en el formulario OJS antes de enviar
     function handleSaveTrigger() {
         try {
-            if (document.getElementById('citationFormAll')) {
-                updateEmptyCitationWarning(true);
-            }
+            document.querySelectorAll('.citation-modal').forEach(function (modal) {
+                updateEmptyCitationWarning(modal, true);
+            });
             syncCitationsToForm();
         } catch (err) {
             console.error('Error in handleSaveTrigger:', err);

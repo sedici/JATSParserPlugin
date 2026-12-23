@@ -92,9 +92,9 @@ class ApaFigsTablesRenderer {
         }
 
         $td  = "<td rowspan='" . (int)$numRows . "' class='citation-td select-wrapper-cell'>";
-        $td .= "<select name='citationStyle[" . $this->esc($xrefId) . "]' id='citationStyle_" . $this->esc($xrefId) . "' class='citation-select citation-original' data-original-value='" . $this->esc($originalValue) . "'>" . $options . '</select>';
+        $td .= "<select name='citationStyle[" . $this->esc($xrefId) . "]' data-xref='" . $this->esc($xrefId) . "' class='citation-select citation-original' data-original-value='" . $this->esc($originalValue) . "'>" . $options . '</select>';
         if ($selectedValue === 'custom') {
-            $td .= "<input type='text' name='customCitation[" . $this->esc($xrefId) . "]' id='customInput_" . $this->esc($xrefId) . "' value='" . $this->esc($customValue) . "' placeholder='e.g.: (González, 2011, p. 34)' class='custom-input citation-original' data-original-value='" . $this->esc($customValue) . "'>";
+            $td .= "<input type='text' name='customCitation[" . $this->esc($xrefId) . "]' value='" . $this->esc($customValue) . "' placeholder='e.g.: (González, 2011, p. 34)' class='custom-input citation-original' data-original-value='" . $this->esc($customValue) . "'>";
         }
         $td .= '</td>';
         return $td;

@@ -265,3 +265,27 @@ msgstr "Configuration intermédiaire"
 
 msgid "plugins.generic.jatsParser.pdf.advanced_config"
 msgstr "Configuration avancée"
+
+msgid "plugins.generic.jatsParser.pdf.template.Clasica"
+msgstr "Classique"
+
+msgid "plugins.generic.jatsParser.pdf.template.DobleColumna"
+msgstr "Deux colonnes"
+
+msgid "plugins.generic.jatsParser.pdf.template.BarraLateral"
+msgstr "Barre latérale"
+
+msgid "plugins.generic.jatsParser.pdf.template.Continua"
+msgstr "Continue"
+
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Titres en marge"
+
+msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
+msgstr "Bandeau de couleur"
+
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Couverture pleine page"
+
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Résumés en parallèle"
