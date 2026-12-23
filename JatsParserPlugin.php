@@ -1870,39 +1870,7 @@ class JatsParserPlugin extends GenericPlugin
 				$label = $labelNodes->item(0)->nodeValue;
 			}
 
-			// Get the footnote content
-			$content = '';
-			$pNodes = $xpath->query('.//p', $fn);
-			if ($pNodes->length > 0) {
-				foreach ($pNodes as $p) {
-					// Process xrefs in the paragraph before getting HTML content
-					$xrefs = $xpath->query('.//xref', $p);
-					foreach ($xrefs as $xref) {
-						// Get xref attributes
-						$xrefId = $xref->getAttribute('id');
-						$rid = $xref->getAttribute('rid');
-						$refType = $xref->getAttribute('ref-type');
-
-						// Create a new anchor element to replace the xref
-						$anchor = $dom->createElement('a');
-						$anchor->setAttribute('id', $xrefId);
-						$anchor->setAttribute('href', '#' . $rid);
-						$anchor->setAttribute('data-ref-type', $refType);
-						$anchor->setAttribute('class', 'citation-link');
-
-						// Copy the text content
-						$anchor->nodeValue = $xref->nodeValue;
-
-						// Replace xref with anchor
-						$xref->parentNode->replaceChild($anchor, $xref);
-					}
-
-					// Get HTML content of the modified paragraph
-					$contentFragment = $dom->saveHTML($p);
-					// Remove the paragraph tags to get just the inner content
-					$content .= preg_replace('/<\/?p[^>]*>/', '', $contentFragment);
-				}
-			}
+			$content = \JATSParser\HTML\Footnote::getContent($fn);
 
 			// Format the footnote using semantic classes instead of inline styles
 			$htmlString .= '<div class="footnote-item" id="' . htmlspecialchars($fnId) . '">';

@@ -149,6 +149,21 @@ blockquote cite {
   display: block;
   margin-top: 12px;
 }
+/* Epígrafe: cita que abre el artículo o una sección */
+blockquote.epigraph {
+  border: none;
+  background-color: transparent;
+  margin: 0 0 8mm 45%;
+  padding: 0;
+  text-align: right;
+  font-style: italic;
+}
+
+blockquote.epigraph cite {
+  font-style: normal;
+  margin-top: 4px;
+}
+
 /* Fórmulas: imágenes vectoriales con el tamaño del texto. Si una no se puede dibujar se muestra su código TeX */
 div.disp-formula {
   margin: 3mm 0;

@@ -147,6 +147,21 @@
 	text-align: right;
 }
 
+/* Epígrafe: cita que abre el artículo o una sección */
+.jatsParser__article-fulltext blockquote.epigraph {
+  border: none;
+  background-color: transparent;
+  margin: 0 0 32px 45%;
+  padding: 0;
+  text-align: right;
+  font-style: italic;
+}
+
+.jatsParser__article-fulltext blockquote.epigraph cite {
+  font-style: normal;
+  margin-top: 4px;
+}
+
 .jatsParser__article-fulltext .author-biographies-section {
 	margin-top: 40px;
 	margin-bottom: 40px;
