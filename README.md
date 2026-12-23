@@ -33,6 +33,8 @@ composer install --no-dev --working-dir=plugins/generic/jatsParser/JATSParser
 php lib/pkp/tools/installPluginVersion.php plugins/generic/jatsParser/version.xml
 ```
 
+mPDF 8.1.3 declares support up to PHP 8.2. With a later version, add `--ignore-platform-req=php+` to the `composer install` command.
+
 Then enable **JATSParser Plugin** in *Settings > Website > Plugins*.
 
 ## Usage
