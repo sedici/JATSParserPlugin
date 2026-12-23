@@ -1,0 +1,18 @@
+/* Encabezado de las páginas interiores */
+.header-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.header-table td {
+  font-family: {$font_titles};
+  font-size: 7.5pt;
+  color: {$color_muted};
+  padding: 0 0 1.2mm 0;
+  border-bottom: 0.2mm solid {$color_rule};
+}
+
+.header-table a {
+  color: {$color_link};
+  text-decoration: none;
+}

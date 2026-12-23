@@ -78,9 +78,10 @@
     </div>
 {/function}
 
-{* Todos los nombres en una línea, numerados; las afiliaciones van aparte, con authorNotes *}
-{function name=authorNames}
-    <div class="fp-author-names">{foreach from=$authors item=author name=names}{call name="authorName" author=$author}<sup>{$smarty.foreach.names.iteration}</sup>{call name="orcidIcon" author=$author}{if !$smarty.foreach.names.last}, {/if}{/foreach}</div>
+{* Todos los nombres en una línea, numerados; las afiliaciones van aparte, con authorNotes. showOrcid=false sobre un fondo de
+   color: el ícono tiene fondo blanco y PDF/A no admite transparencias *}
+{function name=authorNames showOrcid=true}
+    <div class="fp-author-names">{foreach from=$authors item=author name=names}{call name="authorName" author=$author}<sup>{$smarty.foreach.names.iteration}</sup>{if $showOrcid}{call name="orcidIcon" author=$author}{/if}{if !$smarty.foreach.names.last}, {/if}{/foreach}</div>
 {/function}
 
 {function name=authorNotes showEmail=true}

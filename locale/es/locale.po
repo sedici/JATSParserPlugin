@@ -467,14 +467,14 @@ msgstr "Barra lateral"
 msgid "plugins.generic.jatsParser.pdf.template.Continua"
 msgstr "Continua"
 
-msgid "plugins.generic.jatsParser.pdf.template.Humanidades"
-msgstr "Humanidades"
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Títulos al margen"
 
 msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
 msgstr "Banda de color"
 
-msgid "plugins.generic.jatsParser.pdf.template.Minimalista"
-msgstr "Minimalista"
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Portada completa"
 
-msgid "plugins.generic.jatsParser.pdf.template.LecturaAccesible"
-msgstr "Lectura accesible"
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Resúmenes en paralelo"

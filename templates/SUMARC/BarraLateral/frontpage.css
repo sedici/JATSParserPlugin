@@ -42,7 +42,7 @@
 
 .fp-title {
   font-family: {$font_titles};
-  font-size: 18pt;
+  font-size: 19pt;
   line-height: 1.2;
   color: {$color_primary};
   text-align: left;
@@ -135,46 +135,16 @@
   vertical-align: middle;
 }
 
-/* Barra lateral */
-.fp-layout {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 5mm;
+/* Barra lateral: franja de color de arriba a abajo en todas las páginas. Es el fondo de la hoja: no ocupa lugar en el texto.
+   mPDF solo acepta porcentajes enteros. Para pasarla a la derecha, use "to right" */
+body {
+  background: linear-gradient(to left, {$color_primary} 0%, {$color_primary} 3%, {$color_accent} 3%, {$color_accent} 4%, #ffffff 4%, #ffffff 100%);
 }
 
-.fp-side {
-  width: 31%;
-  background-color: {$color_soft};
-  border-top: 2mm solid {$color_primary};
-  padding: 5mm 4mm;
-  vertical-align: top;
-}
-
-.fp-main {
-  width: 69%;
-  padding: 2mm 0 0 7mm;
-  vertical-align: top;
-}
-
-.fp-gap {
-  font-size: 9pt;
-  line-height: 1.2;
-}
-
-.fp-title-other {
-  line-height: 1.4;
+.fp-heading {
+  margin: 12mm 0 7mm 0;
 }
 
 .fp-journal-logo {
-  width: 46mm;
-  height: auto;
-}
-
-.fp-institution-logo {
-  width: 34mm;
-  height: auto;
-}
-
-.fp-author-names {
-  margin: 4mm 0;
+  height: 12mm;
 }

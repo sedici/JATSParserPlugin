@@ -234,14 +234,14 @@ msgstr "Бічна панель"
 msgid "plugins.generic.jatsParser.pdf.template.Continua"
 msgstr "Суцільний"
 
-msgid "plugins.generic.jatsParser.pdf.template.Humanidades"
-msgstr "Гуманітарні науки"
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Заголовки на полях"
 
 msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
 msgstr "Кольорова смуга"
 
-msgid "plugins.generic.jatsParser.pdf.template.Minimalista"
-msgstr "Мінімалістичний"
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Повна обкладинка"
 
-msgid "plugins.generic.jatsParser.pdf.template.LecturaAccesible"
-msgstr "Доступне читання"
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Паралельні анотації"

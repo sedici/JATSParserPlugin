@@ -39,12 +39,12 @@ Haga solo las preguntas que el pedido no responda, todas juntas:
 |---|---|---|
 | `Clasica` | Clásica | Revista académica tradicional: todo centrado, letra con serifa |
 | `DobleColumna` | Doble columna | Ciencias exactas y de la salud; ahorra páginas |
-| `BarraLateral` | Barra lateral | Muchos datos de la revista en la portada |
+| `BarraLateral` | Barra lateral | Franja de color en el borde de todas las páginas |
 | `Continua` | Continua | Artículos cortos, reseñas y comunicaciones |
-| `Humanidades` | Humanidades | Textos largos con citas, epígrafes y notas |
-| `BandaColor` | Banda de color | Divulgación o revistas con identidad visual fuerte |
-| `Minimalista` | Minimalista | Impresión en blanco y negro |
-| `LecturaAccesible` | Lectura accesible | Letra grande y alto contraste |
+| `TitulosAlMargen` | Títulos al margen | Textos largos: columna ancha y títulos de sección al costado |
+| `BandaColor` | Banda de color | Identidad visual fuerte, con el título sobre un bloque de color |
+| `PortadaCompleta` | Portada completa | Primera página a color pleno, como una tapa |
+| `ResumenesParalelos` | Resúmenes en paralelo | Revistas bilingües o trilingües |
 
 La plantilla `UNLP` tiene otra estructura y no sigue esta guía.
 
@@ -62,18 +62,18 @@ Todas las plantillas tienen los mismos archivos. **Entregue solo los que cambie,
 | `header.tpl`, `header.css` | Encabezado de las páginas interiores |
 | `footer.tpl`, `footer.css` | Pie de página |
 | `import_css.tpl` | Vuelve a cargar los estilos del encabezado y del pie. No lo cambie |
-| `journal_logo.png`, `institution_logo.png` | Logos. Los sube la revista; no los genere usted. `Minimalista` no los tiene |
+| `journal_logo.png`, `institution_logo.png` | Logos. Los sube la revista; no los genere usted. |
 
 ### palette.tpl
 
 ```smarty
-{assign var="color_primary" value="#17525a" scope="parent"}
-{assign var="color_accent" value="#31849b" scope="parent"}
-{assign var="color_link" value="#1f6f86" scope="parent"}
-{assign var="color_text" value="#1c1c1c" scope="parent"}
-{assign var="color_muted" value="#5a6467" scope="parent"}
-{assign var="color_soft" value="#eef5f6" scope="parent"}
-{assign var="color_rule" value="#b9cdd1" scope="parent"}
+{assign var="color_primary" value="#165159" scope="parent"}
+{assign var="color_accent" value="#96ba3a" scope="parent"}
+{assign var="color_link" value="#4f6f02" scope="parent"}
+{assign var="color_text" value="#282828" scope="parent"}
+{assign var="color_muted" value="#566568" scope="parent"}
+{assign var="color_soft" value="#f2f7e6" scope="parent"}
+{assign var="color_rule" value="#c5d2d4" scope="parent"}
 {assign var="font_text" value="freeserif" scope="parent"}
 {assign var="font_titles" value="freeserif" scope="parent"}
 {assign var="size_text" value="11pt" scope="parent"}
@@ -153,7 +153,7 @@ Después, arme la portada con estas piezas. Ya contemplan los datos vacíos y lo
 | `{call name="articleDates"}` | Fechas; `separator="<br>"` las pone una debajo de otra | `fp-dates` |
 | `{call name="articleTitles"}` | Título, subtítulo y títulos en otros idiomas | `fp-title`, `fp-subtitle`, `fp-title-other` |
 | `{call name="authorBlocks"}` | Una autoría por bloque | `fp-authors`, `fp-author`, `fp-author-name`, `fp-author-affiliation`, `fp-author-email` |
-| `{call name="authorNames"}` y `{call name="authorNotes"}` | Nombres en una línea y afiliaciones numeradas; conviene con más de cinco autorías | `fp-author-names`, `fp-author-notes`, `fp-author-note` |
+| `{call name="authorNames"}` y `{call name="authorNotes"}` | Nombres en una línea y afiliaciones numeradas; conviene con más de cinco autorías. Sobre un fondo de color use `showOrcid=false`: el ícono de ORCID tiene fondo blanco | `fp-author-names`, `fp-author-notes`, `fp-author-note` |
 | `{call name="mainAbstract"}` | Resumen y palabras clave en el idioma del PDF | `fp-abstract`, `fp-abstract-title`, `fp-abstract-text`, `fp-keywords`, `fp-keywords-title` |
 | `{call name="otherAbstracts"}` | Lo mismo en los otros idiomas | las mismas |
 | `{call name="licenseLine"}` | Licencia | `fp-license`, `fp-license-logo` |
@@ -199,6 +199,11 @@ sombras, transiciones, JavaScript, fuentes de Google ni imágenes o archivos de 
 - **Dentro de una celda no hay márgenes entre bloques** (use `{call name="gap"}`) y los selectores como `.barra .fp-journal` no se aplican:
   use la clase directa, `.fp-journal`. En una celda con fondo oscuro los textos quedarían oscuros; use fondos claros.
 - **Fondo oscuro:** use un `div`, como en `BandaColor`, donde sí se aplican los selectores anidados.
+- **Imágenes transparentes:** el PDF/A no las admite y el fondo sale negro. Use imágenes con fondo.
+- **Fondo de toda la hoja:** se define en `body { … }`, dentro de `frontpage.css`, y vale para todas las páginas siguientes hasta que otro
+  archivo lo cambie. Admite un color (`PortadaCompleta`) o un degradado con porcentajes enteros, que sirve para hacer una franja
+  (`BarraLateral`).
+- **Títulos al margen:** `float: left` con ancho y margen izquierdo negativo, como en `TitulosAlMargen`.
 - **`font-variant: small-caps`:** no convierte las minúsculas con acento. No la use.
 - **Tipografías:** `freeserif`, `freesans`, `freemono`, `dejavuserif`, `dejavuserifcondensed`, `dejavusans`, `dejavusanscondensed`,
   `dejavusansmono`. No hay otras. Si le piden Times, use `freeserif`; si le piden Arial o Helvetica, `freesans`.

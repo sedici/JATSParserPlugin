@@ -449,14 +449,14 @@ msgstr "Sidebar"
 msgid "plugins.generic.jatsParser.pdf.template.Continua"
 msgstr "Continuous"
 
-msgid "plugins.generic.jatsParser.pdf.template.Humanidades"
-msgstr "Humanities"
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Side headings"
 
 msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
 msgstr "Color band"
 
-msgid "plugins.generic.jatsParser.pdf.template.Minimalista"
-msgstr "Minimalist"
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Full cover"
 
-msgid "plugins.generic.jatsParser.pdf.template.LecturaAccesible"
-msgstr "Accessible reading"
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Parallel abstracts"

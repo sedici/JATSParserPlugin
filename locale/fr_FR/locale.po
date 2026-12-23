@@ -278,14 +278,14 @@ msgstr "Barre latérale"
 msgid "plugins.generic.jatsParser.pdf.template.Continua"
 msgstr "Continue"
 
-msgid "plugins.generic.jatsParser.pdf.template.Humanidades"
-msgstr "Sciences humaines"
+msgid "plugins.generic.jatsParser.pdf.template.TitulosAlMargen"
+msgstr "Titres en marge"
 
 msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
 msgstr "Bandeau de couleur"
 
-msgid "plugins.generic.jatsParser.pdf.template.Minimalista"
-msgstr "Minimaliste"
+msgid "plugins.generic.jatsParser.pdf.template.PortadaCompleta"
+msgstr "Couverture pleine page"
 
-msgid "plugins.generic.jatsParser.pdf.template.LecturaAccesible"
-msgstr "Lecture accessible"
+msgid "plugins.generic.jatsParser.pdf.template.ResumenesParalelos"
+msgstr "Résumés en parallèle"

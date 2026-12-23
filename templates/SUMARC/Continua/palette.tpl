@@ -4,13 +4,13 @@
  * Tipografías disponibles (las que trae mPDF): freeserif, freesans, freemono, dejavuserif, dejavuserifcondensed,
  * dejavusans, dejavusanscondensed, dejavusansmono.
  *}
-{assign var="color_primary" value="#17525a" scope="parent"}
-{assign var="color_accent" value="#31849b" scope="parent"}
-{assign var="color_link" value="#1f6f86" scope="parent"}
-{assign var="color_text" value="#1c1c1c" scope="parent"}
-{assign var="color_muted" value="#5a6467" scope="parent"}
-{assign var="color_soft" value="#eef5f6" scope="parent"}
-{assign var="color_rule" value="#b9cdd1" scope="parent"}
+{assign var="color_primary" value="#165159" scope="parent"}
+{assign var="color_accent" value="#96ba3a" scope="parent"}
+{assign var="color_link" value="#4f6f02" scope="parent"}
+{assign var="color_text" value="#282828" scope="parent"}
+{assign var="color_muted" value="#566568" scope="parent"}
+{assign var="color_soft" value="#f2f7e6" scope="parent"}
+{assign var="color_rule" value="#c5d2d4" scope="parent"}
 {assign var="font_text" value="dejavuserifcondensed" scope="parent"}
 {assign var="font_titles" value="dejavusanscondensed" scope="parent"}
 {assign var="size_text" value="9.5pt" scope="parent"}

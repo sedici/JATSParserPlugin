@@ -81,16 +81,16 @@ Además de `UNLP`, el plugin trae ocho plantillas. Se eligen en los ajustes del 
 
 | Plantilla | Para qué |
 |---|---|
-| [Clásica](docs/plantillas/Clasica.png) | Una columna, todo centrado, con portada |
-| [Doble columna](docs/plantillas/DobleColumna.png) | Dos columnas; el texto empieza debajo de la portada |
-| [Barra lateral](docs/plantillas/BarraLateral.png) | Portada con los datos de la revista en una barra |
+| [Clásica](docs/plantillas/Clasica.png) | Una columna, todo centrado, con portada aparte |
+| [Doble columna](docs/plantillas/DobleColumna.png) | Dos columnas; el texto empieza debajo de los datos del artículo |
+| [Barra lateral](docs/plantillas/BarraLateral.png) | Franja de color en el borde de todas las páginas |
 | [Continua](docs/plantillas/Continua.png) | Sin portada aparte, para artículos cortos |
-| [Humanidades](docs/plantillas/Humanidades.png) | Márgenes amplios, sangría, epígrafes y notas destacados |
-| [Banda de color](docs/plantillas/BandaColor.png) | Encabezado y portada con color |
-| [Minimalista](docs/plantillas/Minimalista.png) | Blanco y negro, sin logos |
-| [Lectura accesible](docs/plantillas/LecturaAccesible.png) | Letra grande, alto contraste, sin justificar |
+| [Títulos al margen](docs/plantillas/TitulosAlMargen.png) | El texto en una columna ancha y los títulos de sección en el margen izquierdo |
+| [Banda de color](docs/plantillas/BandaColor.png) | Bloque de color en la portada y franja en el encabezado |
+| [Portada completa](docs/plantillas/PortadaCompleta.png) | Primera página a color pleno; los resúmenes van en la segunda |
+| [Resúmenes en paralelo](docs/plantillas/ResumenesParalelos.png) | Los resúmenes, un idioma al lado del otro; el texto sigue debajo |
 
-- Los colores y las tipografías de cada una están en su `palette.tpl`. Las piezas de la portada (título, autorías, resúmenes) son comunes y están en `templates/SUMARC/articleParts.tpl`.
+- Usan los colores de la página de SUMARC. Los colores y las tipografías de cada una están en su `palette.tpl`. Las piezas de la portada (título, autorías, resúmenes) son comunes y están en `templates/SUMARC/articleParts.tpl`.
 - Para sumar una plantilla, copie una de estas carpetas con otro nombre y agregue su rótulo (`plugins.generic.jatsParser.pdf.template.<carpeta>`) en `locale/`.
 - Para diseñar una con ayuda de una IA, use la [guía](docs/guia-plantillas-ia.md).
 - **Límites:** los márgenes salen de los ajustes del plugin; mPDF no permite un texto alternativo de imágenes en el PDF; las plantillas se instalan con el plugin, todavía no desde un ZIP.

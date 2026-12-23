@@ -10,37 +10,27 @@
 </style>
 
 <div class="fp">
-    {* La barra es una celda de tabla: una tabla no puede seguir en otra página, por eso los resúmenes en otros idiomas van debajo *}
-    <table class="fp-layout">
+    <table class="fp-top">
         <tr>
-            <td class="fp-side">
-                {call name="journalLogo"}
-                {call name="gap"}
-                {call name="journalName"}{call name="issueLine"}{call name="sectionName"}
-                {call name="gap"}
-                {call name="issnLine"}
-                {call name="gap"}
-                {call name="doiLink"}
-                {call name="gap"}
-                {call name="articleDates" separator="<br>"}
-                {call name="gap"}
-                {call name="licenseLine" inCell=true}
-                {call name="gap"}
-                {call name="institutionLogo"}
-            </td>
-            <td class="fp-main">
-                {call name="articleTitles"}
-                {call name="gap"}
-                {if $authors|@count > 5}
-                    {call name="authorNames"}
-                    {call name="gap"}
-                {else}
-                    {call name="authorBlocks" inCell=true}
-                {/if}
-                {call name="mainAbstract"}
-            </td>
+            <td style="width: 60%; text-align: left;">{call name="journalName"}{call name="issueLine"}{call name="issnLine"}</td>
+            <td style="width: 40%; text-align: right;">{call name="journalLogo"}</td>
         </tr>
     </table>
-    {if $authors|@count > 5}{call name="authorNotes"}{/if}
+
+    <div class="fp-heading">
+        {call name="articleTitles"}
+        {if $authors|@count > 5}
+            {call name="authorNames"}
+            {call name="authorNotes"}
+        {else}
+            {call name="authorBlocks"}
+        {/if}
+    </div>
+
+    {call name="mainAbstract"}
     {call name="otherAbstracts"}
+
+    {call name="doiLink"}
+    {call name="articleDates"}
+    {call name="licenseLine"}
 </div>
