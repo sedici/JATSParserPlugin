@@ -129,6 +129,25 @@
         }
     }
 
+    // The "empty citation" warning is shown only while a custom citation ("Other") is left empty
+    function updateEmptyCitationWarning(markEmpty) {
+        let warning = document.getElementById('citationErrorMessage');
+        let hasEmpty = false;
+        document.querySelectorAll('#citationFormAll .custom-input').forEach(function (input) {
+            let isEmpty = input.value.trim() === '';
+            if (isEmpty && markEmpty) {
+                input.classList.add('citation-select-error');
+            }
+            if (isEmpty && input.classList.contains('citation-select-error')) {
+                hasEmpty = true;
+            }
+        });
+        if (warning) {
+            warning.style.display = hasEmpty ? 'block' : 'none';
+        }
+        return hasEmpty;
+    }
+
     window.jatsInitCitationTable = function () {
         setTimeout(syncCitationsToForm, 200);
     };
@@ -140,10 +159,12 @@
             let defaultBtn = document.querySelector('.citation-tab-button.is-active') || document.querySelector('.citation-tab-button');
             if (defaultBtn) defaultBtn.click();
             syncCitationsToForm();
+            updateEmptyCitationWarning(false);
         }
     }
 
     function closeModal() {
+        updateEmptyCitationWarning(true);
         let modal = document.getElementById('citationModal');
         if (modal) {
             modal.style.display = 'none';
@@ -223,6 +244,7 @@
             inputField.remove();
         }
 
+        updateEmptyCitationWarning(false);
         syncCitationsToForm();
     });
 
@@ -244,12 +266,16 @@
             inputElem.classList.add('citation-original');
         }
 
+        updateEmptyCitationWarning(false);
         syncCitationsToForm();
     });
 
     // Sincronizar cambios en el formulario OJS antes de enviar
     function handleSaveTrigger() {
         try {
+            if (document.getElementById('citationFormAll')) {
+                updateEmptyCitationWarning(true);
+            }
             syncCitationsToForm();
         } catch (err) {
             console.error('Error in handleSaveTrigger:', err);

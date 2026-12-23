@@ -15,3 +15,14 @@
 {if $jatsParserPluginUrl && $hasFullTextForLocale}
 <link rel="stylesheet" href="{$jatsParserPluginUrl}/resources/styles/preview.css">
 {/if}
+
+{* Formulas: TeX between \( \) or \[ \] and MathML, typeset by MathJax only inside the formula elements *}
+{if $hasFullTextForLocale && $jatsParserHasFormulas}
+<script>
+	window.MathJax = window.MathJax || {ldelim}
+		startup: {ldelim} elements: ['#jatsParserFullText .jatsParser__formula'] {rdelim},
+		tex: {ldelim} inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] {rdelim}
+	{rdelim};
+</script>
+<script id="MathJax-script" async src="{$jatsParserMathJaxUrl|escape}"></script>
+{/if}

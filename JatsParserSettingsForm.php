@@ -17,6 +17,7 @@ namespace APP\plugins\generic\jatsParser;
 use PKP\form\Form;
 use PKP\form\validation\FormValidatorPost;
 use PKP\form\validation\FormValidatorCSRF;
+use APP\core\Application;
 use APP\template\TemplateManager;
 
 class JatsParserSettingsForm extends Form
@@ -53,7 +54,8 @@ class JatsParserSettingsForm extends Form
 		$plugin = $this->_plugin;
 
 		$this->setData('convertToPdf', $plugin->getSetting($contextId, 'convertToPdf'));
-		$this->setData('citationStyle', $plugin->getSetting($contextId, 'citationStyle'));
+		// The style in use, also when none was saved yet (so the default one is the checked option)
+		$this->setData('citationStyle', $plugin->getCitationStyle(Application::getContextDAO()->getById($contextId)));
 		$this->setData('cslDateFormat', $plugin->getSetting($contextId, 'cslDateFormat'));
 	}
 

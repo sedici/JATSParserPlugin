@@ -63,6 +63,7 @@ use PKP\plugins\PluginRegistry;
 use PKP\submission\Genre;
 use PKP\submission\PKPSubmission;
 use PKP\submissionFile\SubmissionFile;
+use ZipArchive;
 
 if (!defined('CREATE_PDF_QUERY')) {
 	define("CREATE_PDF_QUERY", "download=pdf");
@@ -420,23 +421,15 @@ class JatsParserPlugin extends GenericPlugin
 			->filterBySubmissionIds([$submission->getId()])
 			->getMany();
 
+		// Accepted: the latest acceptance decision ("Accept" after review, or "Accept and skip review").
+		// Without one (e.g. QuickSubmit) the date is left out.
 		$acceptedDate = null;
-
 		foreach ($decisions as $decision) {
-			if ($decision->getData('stageId') === WORKFLOW_STAGE_ID_EXTERNAL_REVIEW && $decision->getData('decision') === Decision::ACCEPT) {
-				$acceptedDate = $decision->getData('dateDecided'); // Get accepted date of accepted revision stage
-				break;
+			if (!in_array((int) $decision->getData('decision'), [Decision::ACCEPT, Decision::SKIP_EXTERNAL_REVIEW], true)) continue;
+			$dateDecided = $decision->getData('dateDecided');
+			if ($dateDecided && (!$acceptedDate || strtotime($dateDecided) > strtotime($acceptedDate))) {
+				$acceptedDate = $dateDecided;
 			}
-
-			if ($decision->getData('stageId') === WORKFLOW_STAGE_ID_EXTERNAL_REVIEW && $decision->getData('decision') === Decision::DECLINE) {
-				$acceptedDate = $decision->getData('dateDecided');
-				break; // Get accepted date of rejected revision stage
-			}
-		}
-
-		//Obtener la fecha de aceptación del envío si se saltea la etapa de revisión (ej: QuickSubmit)
-		if (!$acceptedDate) {
-			$acceptedDate = $submission->getData('dateSubmitted');
 		}
 
 		$licenseUrl = !empty($publication->getData('licenseUrl')) ? $publication->getData('licenseUrl') : $journal->getData('licenseUrl');
@@ -444,7 +437,8 @@ class JatsParserPlugin extends GenericPlugin
 			$licenseUrl .= "/";
 		}
 
-		$date = $publication->getData('datePublished') ?: $submission->getData('dateSubmitted');
+		// Published: only once the publication has a publication date
+		$date = $publication->getData('datePublished');
 		$datePublished = $date ? date('d/m/Y', strtotime($date)) : '';
 
 		$authors = array_values(iterator_to_array($publication->getData('authors')));
@@ -538,7 +532,8 @@ class JatsParserPlugin extends GenericPlugin
 		$templatesDir = [];
 		$templatesDir[] = [
 			'id' => 'plugins.generic.jatsParser.pdf.empty.template',
-			'title' => 'plugins.generic.jatsParser.pdf.empty.template'
+			'title' => 'plugins.generic.jatsParser.pdf.empty.template',
+			'translate' => true,
 		];
 
 		$fileManager = new PrivateFileManager();
@@ -549,9 +544,13 @@ class JatsParserPlugin extends GenericPlugin
 			if ($item != '.' && $item != '..') { # Excluyo . y ..
 				if (is_dir($path . '/' . $item)) {
 					if (PDFCreationService::checkTemplateIntegrity($item, $this, $fileManager, $journalId)) {
+						// Name of the template: plugins.generic.jatsParser.pdf.template.<folder>, or the folder name
+						$titleKey = 'plugins.generic.jatsParser.pdf.template.' . $item;
+						$hasTitle = __($titleKey) !== '##' . $titleKey . '##';
 						$templatesDir[] = [
 							'id' => $item,
-							'title' => $item,
+							'title' => $hasTitle ? $titleKey : $item,
+							'translate' => $hasTitle,
 						];
 					}
 				}
@@ -995,7 +994,7 @@ class JatsParserPlugin extends GenericPlugin
 	 * @brief Retrieve citation style format that should be supported by citeproc-php
 	 * use own format defined in settings if set
 	 * use CitationStyleLanguagePlugin if set
-	 * use vancouver style otherwise
+	 * use APA otherwise
 	 */
 	function getCitationStyle(?Journal $context = null): string
 	{
@@ -1021,9 +1020,18 @@ class JatsParserPlugin extends GenericPlugin
 
 		if ($citationStyle) return $citationStyle;
 
-		$lastCslKey = array_key_last(self::getSupportedCitationStyles());
-		return self::getSupportedCitationStyles()[$lastCslKey]['id']; // vancouver
+		return self::DEFAULT_CITATION_STYLE;
 	}
+
+	/**
+	 * Citation style used while none is configured (here or in the Citation Style Language plugin)
+	 */
+	public const DEFAULT_CITATION_STYLE = 'apa';
+
+	/**
+	 * MathJax build that typesets the TeX and MathML formulas of the full text on the article page
+	 */
+	public const MATHJAX_URL = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
 
 	/**
 	 * Value of the "jatsParser::references" option that means "the JATS of the publication"
@@ -1059,7 +1067,7 @@ class JatsParserPlugin extends GenericPlugin
 			$submissionFile = Repo::submissionFile()->get((int) $referencesSource);
 			if (!$submissionFile || (int) $submissionFile->getData('submissionId') !== (int) $newPublication->getData('submissionId')) return false;
 			$xmlPath = PublicationJatsSource::getFilePath($submissionFile);
-			$locale = $submissionFile->getSubmissionLocale() ?: $locale;
+			$locale = $submissionFile->getData('locale') ?: $locale;
 		} else {
 			return false;
 		}
@@ -1458,6 +1466,10 @@ class JatsParserPlugin extends GenericPlugin
 		// Provide the plugin base URL so the template can load plugin assets
 		$baseUrl = $request->getBaseUrl() . '/' . $this->getPluginPath();
 		$templateMgr->assign('jatsParserPluginUrl', $baseUrl);
+		$templateMgr->assign([
+			'jatsParserHasFormulas' => $hasFullTextForLocale && strpos($html, \JATSParser\HTML\Formula::WRAPPER_CLASS) !== false,
+			'jatsParserMathJaxUrl' => self::MATHJAX_URL,
+		]);
 		$output .= $templateMgr->fetch($this->getTemplateResource('articleMainView.tpl'));
 		return false;
 	}
@@ -1477,7 +1489,7 @@ class JatsParserPlugin extends GenericPlugin
 			//->filterByFileStages([SUBMISSION_FILE_DEPENDENT])
 			->getMany()
 			->filter(function ($file) use ($submissionFile) {
-				return $file->getData('assocType') === ASSOC_TYPE_SUBMISSION_FILE &&
+				return $file->getData('assocType') === Application::ASSOC_TYPE_SUBMISSION_FILE &&
 					$file->getData('assocId') === $submissionFile->getId();
 			});
 
@@ -1648,7 +1660,7 @@ class JatsParserPlugin extends GenericPlugin
 		$submissions = Repo::submission()
 			->getCollector()
 			->filterByContextIds([$context->getId()])
-			->filterByStageIds([PKPApplication::WORKFLOW_STAGE_ID_PRODUCTION])
+			->filterByStageIds([WORKFLOW_STAGE_ID_PRODUCTION])
 			->getMany();
 
 		foreach ($submissions as $submission) {

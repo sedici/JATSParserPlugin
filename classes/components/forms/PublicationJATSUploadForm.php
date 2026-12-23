@@ -67,7 +67,7 @@ class PublicationJATSUploadForm extends FormComponent {
 		$plugin = PluginRegistry::getPlugin('generic', 'jatsparserplugin'); /* @var $plugin JATSParserPlugin */
 		$context = Application::get()->getRequest()->getContext();
 		$convertToPdf = $plugin->getSetting($context->getId(), 'convertToPdf');
-		$citationStyle = $plugin->getSetting($context->getId(), 'citationStyle') ?: 'apa';
+		$citationStyle = $plugin->getCitationStyle($context);
 
 		// SECTION 1: Source XML = JATS of the publication, status of each language
 		$this->addField(new FieldHTML('jatsSourceStatus', [
