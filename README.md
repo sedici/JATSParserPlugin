@@ -75,6 +75,26 @@ Se procesan `<disp-formula>` (sueltas en una sección o dentro de un párrafo) e
 - **TeX admitido:** fracciones, raíces, índices, sumatorias e integrales, delimitadores, matrices, `cases`, `aligned`, acentos, alfabetos, texto y los símbolos habituales. Si una fórmula tiene un comando que no se reconoce (por ejemplo, `\ce`), en PDF y EPUB se muestra su código TeX.
 - Una `<disp-formula>` dentro de un `<p>` se muestra después de ese párrafo, como las figuras y tablas. Una fórmula que solo tenga una imagen (`<graphic>`) no se muestra.
 
+## Plantillas del PDF
+
+Además de `UNLP`, el plugin trae ocho plantillas. Se eligen en los ajustes del PDF y cada revista puede reemplazar sus archivos (logos, estilos o partes) desde la configuración de la plantilla, sin modificar las originales.
+
+| Plantilla | Para qué |
+|---|---|
+| [Clásica](docs/plantillas/Clasica.png) | Una columna, todo centrado, con portada |
+| [Doble columna](docs/plantillas/DobleColumna.png) | Dos columnas; el texto empieza debajo de la portada |
+| [Barra lateral](docs/plantillas/BarraLateral.png) | Portada con los datos de la revista en una barra |
+| [Continua](docs/plantillas/Continua.png) | Sin portada aparte, para artículos cortos |
+| [Humanidades](docs/plantillas/Humanidades.png) | Márgenes amplios, sangría, epígrafes y notas destacados |
+| [Banda de color](docs/plantillas/BandaColor.png) | Encabezado y portada con color |
+| [Minimalista](docs/plantillas/Minimalista.png) | Blanco y negro, sin logos |
+| [Lectura accesible](docs/plantillas/LecturaAccesible.png) | Letra grande, alto contraste, sin justificar |
+
+- Los colores y las tipografías de cada una están en su `palette.tpl`. Las piezas de la portada (título, autorías, resúmenes) son comunes y están en `templates/SUMARC/articleParts.tpl`.
+- Para sumar una plantilla, copie una de estas carpetas con otro nombre y agregue su rótulo (`plugins.generic.jatsParser.pdf.template.<carpeta>`) en `locale/`.
+- Para diseñar una con ayuda de una IA, use la [guía](docs/guia-plantillas-ia.md).
+- **Límites:** los márgenes salen de los ajustes del plugin; mPDF no permite un texto alternativo de imágenes en el PDF; las plantillas se instalan con el plugin, todavía no desde un ZIP.
+
 ## 📅 Fechas en el PDF
 
 - **Recibido:** fecha de envío.

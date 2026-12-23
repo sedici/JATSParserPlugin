@@ -442,10 +442,17 @@ class JatsParserPlugin extends GenericPlugin
 		$datePublished = $date ? date('d/m/Y', strtotime($date)) : '';
 
 		$authors = array_values(iterator_to_array($publication->getData('authors')));
-		$simplifiedAuthors = array_map(function ($author) {
+		$languages = array_unique(array_merge($context->getSupportedLocales(), [$publication->getData('locale')]));
+		$simplifiedAuthors = array_map(function ($author) use ($languages) {
 			$data = $author->_data;
 			if (!isset($data['orcid'])) {
 				$data['orcid'] = '';
+			}
+			// OJS 3.5: affiliations are objects; the templates read the name by locale
+			$data['affiliation'] = [];
+			foreach ($languages as $language) {
+				$name = $author->getLocalizedAffiliationNamesAsString($language);
+				if ($name) $data['affiliation'][$language] = $name;
 			}
 			return $data; // Extrae solo el contenido de '_data', así es más sencillo el acceso desde todos lados
 		}, $authors);

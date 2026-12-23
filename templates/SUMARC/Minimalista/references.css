@@ -1,0 +1,29 @@
+/* Lista de referencias */
+.references-title {
+  font-family: {$font_titles};
+  font-size: 12pt;
+  color: {$color_primary};
+  text-align: left;
+  margin: 7mm 0 2.5mm 0;
+  page-break-after: avoid;
+}
+
+.references-section ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+}
+
+.references-section li {
+  font-family: {$font_text};
+  font-size: 10pt;
+  line-height: 1.35;
+  color: {$color_text};
+  text-align: left;
+  margin-bottom: 2mm;
+}
+
+.references-section a {
+  color: {$color_link};
+  text-decoration: none;
+}

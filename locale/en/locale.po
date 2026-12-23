@@ -436,3 +436,27 @@ msgstr "Publication JATS (reference list of the main article)"
 
 msgid "plugins.generic.jatsParser.pdf.template.UNLP"
 msgstr "UNLP (National University of La Plata)"
+
+msgid "plugins.generic.jatsParser.pdf.template.Clasica"
+msgstr "Classic"
+
+msgid "plugins.generic.jatsParser.pdf.template.DobleColumna"
+msgstr "Two columns"
+
+msgid "plugins.generic.jatsParser.pdf.template.BarraLateral"
+msgstr "Sidebar"
+
+msgid "plugins.generic.jatsParser.pdf.template.Continua"
+msgstr "Continuous"
+
+msgid "plugins.generic.jatsParser.pdf.template.Humanidades"
+msgstr "Humanities"
+
+msgid "plugins.generic.jatsParser.pdf.template.BandaColor"
+msgstr "Color band"
+
+msgid "plugins.generic.jatsParser.pdf.template.Minimalista"
+msgstr "Minimalist"
+
+msgid "plugins.generic.jatsParser.pdf.template.LecturaAccesible"
+msgstr "Accessible reading"
