@@ -12,7 +12,7 @@ This is the SEDICI fork of [Vitaliy-1/JATSParserPlugin](https://github.com/Vital
 
 | OJS | Branch |
 |---|---|
-| 3.5 | `migrate/to-ojs3-5` |
+| 3.5 | `dev-3_5` |
 | 3.4 | `stable-3_4` |
 | 3.3 | `stable-3_3` |
 
@@ -28,7 +28,7 @@ The rest of this document describes the OJS 3.5 version.
 The folder must be named `jatsParser`. From the OJS root directory:
 
 ```bash
-git clone --recurse-submodules -b migrate/to-ojs3-5 https://github.com/sedici/JATSParserPlugin.git plugins/generic/jatsParser
+git clone --recurse-submodules -b dev-3_5 https://github.com/sedici/JATSParserPlugin.git plugins/generic/jatsParser
 composer install --no-dev --working-dir=plugins/generic/jatsParser/JATSParser
 php lib/pkp/tools/installPluginVersion.php plugins/generic/jatsParser/version.xml
 ```
