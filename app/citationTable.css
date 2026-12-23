@@ -29,6 +29,13 @@
     gap: 12px;
 }
 
+/* One row per language */
+.jats-citation-stage-row + .jats-citation-stage-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e4e7ec;
+}
+
 .jats-citation-stage-badges {
     display: inline-flex;
     align-items: center;

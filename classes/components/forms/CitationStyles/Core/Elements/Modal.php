@@ -2,7 +2,7 @@
 
     class Modal {
         public static function getOpeningCitationModal() {
-            return '<div id="citationModal" class="citation-modal" style="display: none;">
+            return '<div class="citation-modal" style="display: none;">
                     <div class="citation-modal-content">
                     <span class="citation-modal-close">&times;</span>';
         }

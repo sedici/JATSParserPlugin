@@ -19,6 +19,7 @@ Other details:
 - The file is looked up in each use, so it still works after a new version of the publication is created.
 - Images are the dependent files of the JATS XML.
 - In-text citations are stored in `jatsParser::citationTableData[locale]` as `{xrefId: text}`. Data in the previous format, indexed by file path, is still read and is rewritten when saved.
+- The citation table of the form has one row per language that has an article (`PublicationJATSUploadForm`), each with its own modal. `app/citationTable.js` saves all of them.
 - Deleting the JATS XML deletes the HTML and the in-text citations of that publication.
 - A publication without JATS XML that has the old `jatsParser::fullTextFileId` setting uses that production file, read-only.
 

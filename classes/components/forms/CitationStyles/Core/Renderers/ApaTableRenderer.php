@@ -70,8 +70,8 @@ class ApaTableRenderer {
      */
     public function getCitationTabs(): string {
         return '<div class="citation-tabs" role="tablist" aria-orientation="horizontal">'
-               . '<button type="button" class="citation-tab-button active" data-target="#citation-tab-references">' . __('plugins.generic.jatsParser.citationtable.titlereferences') . '</button>'
-               . '<button type="button" class="citation-tab-button" data-target="#citation-tab-figtables">' . __('plugins.generic.jatsParser.citationtable.titlefigsandtables') . '</button>'
+               . '<button type="button" class="citation-tab-button active" data-target="references">' . __('plugins.generic.jatsParser.citationtable.titlereferences') . '</button>'
+               . '<button type="button" class="citation-tab-button" data-target="figtables">' . __('plugins.generic.jatsParser.citationtable.titlefigsandtables') . '</button>'
                . '</div>';
     }
 }

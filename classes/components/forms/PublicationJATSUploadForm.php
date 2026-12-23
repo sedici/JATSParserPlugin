@@ -86,25 +86,24 @@ class PublicationJATSUploadForm extends FormComponent {
 			}
 			$this->addHiddenField('jatsParser::citationTableData', (object)$citationTableValues);
 
-			// SECTION 2: Citations Table (main article, primary language of the publication)
-			$locale_key = $jatsSource->getPrimaryLocale();
-			$selectedSource = $locale_key !== '' ? $jatsSource->resolve($locale_key) : null;
-			if (!$selectedSource) {
-				// No main article (e.g. legacy data only for another language): use the first available locale
-				foreach ($availableLocales as $loc) {
-					$selectedSource = $jatsSource->resolve($loc);
-					if ($selectedSource) {
-						$locale_key = $loc;
-						break;
-					}
-				}
+			// SECTION 2: Citations Table, one for each language that has an article
+			$sources = [];
+			foreach ($availableLocales as $loc) {
+				$source = $jatsSource->resolve($loc);
+				if ($source) $sources[$loc] = $source;
+			}
+			// The main article goes first
+			$primaryLocale = $jatsSource->getPrimaryLocale();
+			$mainSource = $primaryLocale !== '' ? $jatsSource->resolve($primaryLocale) : null;
+			if ($mainSource) {
+				$sources = [$primaryLocale => $mainSource] + $sources;
 			}
 
 			$stage2Title = __('plugins.generic.jatsParser.publication.jats.group.citations');
 			$stage2Description = __('plugins.generic.jatsParser.publication.jats.citations.cardDescription');
 
-			if (!$selectedSource) {
-				// The main article is not available
+			if (!$sources) {
+				// No article is available
 				$cardHtml = '
 				<div class="jats-citation-stage-card">
 					<div class="jats-citation-stage-title">
@@ -128,26 +127,24 @@ class PublicationJATSUploadForm extends FormComponent {
 				// Show citation table for all styles that have more than one citation form.
 				// Numeric styles (IEEE, Vancouver, etc.) are excluded because they only produce one form (e.g. [1]).
 				if ($citationStyle && CslCategoryDetector::hasMultipleCitationForms($citationStyle)) {
-					$absolutePath = $selectedSource['path'];
-
-					if ($absolutePath) {
+					$rows = '';
+					foreach ($sources as $locale_key => $selectedSource) {
+						if (!$selectedSource['path']) continue;
 						$selectedFileName = $this->getSourceLabel($selectedSource, $locale_key, $locales);
-
-						$customPublicationSettingsDao = new CustomPublicationSettingsDAO();
 						$customCitationData = $customPublicationSettingsDao->getSetting($publication->getId(), 'jatsParser::citationTableData', $locale_key);
 
-						$tableHTML = new TableHTML($citationStyle, $absolutePath, $customCitationData, $publication, $locale_key, $selectedFileName);
+						$tableHTML = new TableHTML($citationStyle, $selectedSource['path'], $customCitationData, $publication, $locale_key, $selectedFileName);
 						$tableContent = $tableHTML->getHtml();
 
 						$hasCitationsInXml = $tableHTML->hasCitations();
 						$xmlBadgeHeader = '<span class="citation-selected-xml-badge" data-current-xml="' . htmlspecialchars($selectedFileName) . '" style="display: inline-flex; align-items: center; gap: 6px; background-color: #ffffff; color: #344054; border: 1px solid #d0d5dd; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 500;" title="' . htmlspecialchars($selectedFileName) . '">
 							<span class="fa fa-file-code-o" style="color: #006798; font-size: 0.85rem;" aria-hidden="true"></span>
-							<strong class="citation-selected-xml-name" style="color: #101828; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . htmlspecialchars($selectedFileName) . '</strong>
+							<strong class="citation-selected-xml-name" style="color: #101828; font-weight: 600; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . htmlspecialchars($selectedFileName) . '</strong>
 						</span>';
 
 						if (!$hasCitationsInXml) {
 							// El XML no contiene citas ni referencias para mapear
-							$innerBody = '
+							$rows .= '
 							<div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
 								<div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
 									' . $xmlBadgeHeader . '
@@ -163,7 +160,7 @@ class PublicationJATSUploadForm extends FormComponent {
 								</div>
 							</div>';
 						} else {
-							$innerBody = '
+							$rows .= '
 							<div class="jats-citation-stage-row">
 								' . $tableContent . '
 								<div class="jats-citation-stage-badges">
@@ -174,7 +171,9 @@ class PublicationJATSUploadForm extends FormComponent {
 								</div>
 							</div>';
 						}
+					}
 
+					if ($rows !== '') {
 						$cardHtml = '
 						<div class="jats-citation-stage-card">
 							<div class="jats-citation-stage-title">
@@ -183,7 +182,7 @@ class PublicationJATSUploadForm extends FormComponent {
 							<div class="jats-citation-stage-description">
 								' . $stage2Description . '
 							</div>
-							' . $innerBody . '
+							' . $rows . '
 						</div>';
 
 						$this->addField(new FieldHTML("citationTable", [

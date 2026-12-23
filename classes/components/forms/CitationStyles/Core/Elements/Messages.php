@@ -22,7 +22,7 @@ class Messages {
      * @return string HTML string containing the error message (initially hidden)
      */
     public static function getErrorMessageHtml(): string {
-        return '<div id="citationErrorMessage" class="citation-error-message" style="display:none;">
+        return '<div class="citation-error-message" style="display:none;">
                 <span class="error-icon">⚠️</span> ' . __('plugins.generic.jatsParser.citationtable.error.emptyoption') . '.
                 </div>';
     }

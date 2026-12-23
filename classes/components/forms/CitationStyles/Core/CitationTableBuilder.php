@@ -42,7 +42,9 @@ class CitationTableBuilder {
     /* ID of the publication being processed */
     private $publicationId;
     
-    /* Locale key for internationalization */
+    /* Locale of the article the citations belong to */
+    private $localeKey;
+
     /* Human friendly name of the XML file */
     private $humanXmlFileName;
 
@@ -109,12 +111,12 @@ class CitationTableBuilder {
         // CslReferencesRenderer renders citation options dynamically via CiteProc for all styles.
         $tableReferencesRenderer = new CslReferencesRenderer($this->formatter, $this->xmlPath, $this->citationStyle, $this->publicationId, $this->localeKey);
 
-        $html .= $tableRenderer->getFormOpening('citationFormAll'); // Open single form for both tabs
+        $html .= $tableRenderer->getFormOpening('citationForm_' . $this->localeKey); // Open single form for both tabs
         $html .= $tableRenderer->getCitationTabs(); // Tabs header
         $html .= '<div class="citation-tab-panels">'; // Panels wrapper
 
         // References panel
-        $html .= '<div id="citation-tab-references" class="citation-tab-panel is-active">';
+        $html .= '<div data-panel="references" class="citation-tab-panel is-active">';
         if (!empty($this->bibrCitationData)) {
             $html .= $tableReferencesRenderer->getTableHeader();
             foreach ($this->bibrCitationData as $xrefId => $rowData) {
@@ -128,7 +130,7 @@ class CitationTableBuilder {
         $html .= '</div>';
 
         // Figures and Tables panel
-        $html .= '<div id="citation-tab-figtables" class="citation-tab-panel">';
+        $html .= '<div data-panel="figtables" class="citation-tab-panel">';
 
         if (!empty($this->figAndTableCitationData)) {
             $html .= $tableFigsRenderer->getTableHeader();
@@ -145,7 +147,7 @@ class CitationTableBuilder {
 
         // Close button at bottom of modal
         $html .= '<div style="margin-top: 18px; display: flex; justify-content: flex-end; padding-top: 12px; border-top: 1px solid #e0e0e0;">'
-            . '<button type="button" class="pkpButton citation-modal-close-btn" onclick="document.getElementById(\'citationModal\').style.display=\'none\';">'
+            . '<button type="button" class="pkpButton citation-modal-close-btn">'
             . __('common.close')
             . '</button>'
             . '</div>';
